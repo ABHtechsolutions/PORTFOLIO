@@ -1,0 +1,10 @@
+import { expect, test } from "vitest";
+import { dipAt, draw, hang, nearest, walk } from "./line";
+const L = { x0: 100, x1: 900, y: 50 };
+test("the line stays tied at both ends", () => { for (const p of [0, 6]) { expect(hang(L, 100, 400, 10, p)).toBeCloseTo(50); expect(hang(L, 900, 400, 10, p)).toBeCloseTo(50); } });
+test("it is lowest under the feet", () => { const y = (x: number) => hang(L, x, 400, 10); expect(y(400)).toBeCloseTo(60, 1); expect(y(350)).toBeLessThan(y(400)); expect(y(450)).toBeLessThan(y(400)); });
+test("less at the ends than in the middle", () => { expect(dipAt(L, 500, 10)).toBeCloseTo(10); expect(dipAt(L, 110, 10)).toBeLessThan(4); });
+test("the walk arrives within half a second and never goes past the word", () => { let x = 100, v = 0, most = 0; for (let i = 0; i < 40; i++) { ({ x, v } = walk(x, v, 900, 1 / 60)); most = Math.max(most, x); } expect(Math.abs(x - 900)).toBeLessThan(8); expect(most).toBeLessThanOrEqual(900.5); });
+test("a slow computer gets there too", () => { let x = 0, v = 0; for (let i = 0; i < 12; i++) ({ x, v } = walk(x, v, 500, 0.1)); expect(x).toBe(500); });
+test("drawn from end to end through the feet", () => { const d = draw(L, 100, 900, 333, 10, 0); expect(d.startsWith("M100.0 50.00")).toBe(true); expect(d).toContain("L333.0"); expect(d.endsWith("L900.0 50.00")).toBe(true); });
+test("nearest word", () => expect(nearest([10, 50, 90], 64)).toBe(1));

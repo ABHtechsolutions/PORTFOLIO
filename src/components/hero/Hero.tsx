@@ -116,6 +116,7 @@ export function Hero({ initial }: { initial?: AudienceId }) {
     const el = root.current, p = paper.current; if (!el || !p || gate) return; const fine = matchMedia("(pointer: fine)").matches, calm = still(), aim = { x: 0, y: 0 }; let seen = false, clock = 0, high = el.offsetHeight, last = -1, shown = -1;
     const to = (x: number, y: number) => { const r = man.current!.getBoundingClientRect(); return { x: clamp((x - r.left - r.width * 0.6) / (innerWidth * 0.34)), y: clamp((r.top + r.height * 0.36 - y) / (innerHeight * 0.42)) }; }, move = (e: PointerEvent) => { if (e.pointerType !== "touch") Object.assign(aim, to(e.clientX, e.clientY)); };
     const tick = (time: number, ms: number) => {
+      if (!man.current) return; // the page is being left
       const dt = Math.max(0, Math.min(0.05, ms / 1000)), k = 1 - Math.exp(-dt / 0.1); clock += dt; const far = Math.min(1, Math.max(0, scrollY / (high * 0.72))), now = p.now;
       if (far !== last) { last = far; p.dirty = true; if (calm) p.run = 0; else { p.run = ramp(far, 0.4, 1); const m = man.current!; p.tip.x = m.offsetLeft + tip.current.x * m.offsetWidth; p.tip.y = m.offsetTop + tip.current.y * m.offsetHeight; } el.dataset.away = String(far > 0.05); }
       // on the way down the website folds back into the line it came from, and on the way up it grows again

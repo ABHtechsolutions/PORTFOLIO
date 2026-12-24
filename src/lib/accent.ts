@@ -3,8 +3,8 @@ import { crownOf, cutOf, HEIGHTS } from "@/components/people/heights";
 
 /** Turns each visitor type's accent into readable colours, so a new accent can never produce unreadable text. */
 const rgb = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
-const lum = (h: string) => rgb(h).map((v) => { const c = v / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; }).reduce((s, v, i) => s + v * [0.2126, 0.7152, 0.0722][i], 0);
-export const contrast = (a: string, b: string) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+export const luminanceOf = (h: string) => rgb(h).map((v) => { const c = v / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; }).reduce((s, v, i) => s + v * [0.2126, 0.7152, 0.0722][i], 0);
+export const contrast = (a: string, b: string) => { const [x, y] = [luminanceOf(a), luminanceOf(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
 const darker = (h: string, k: number) => "#" + rgb(h).map((v) => Math.round(v * k).toString(16).padStart(2, "0")).join("").toUpperCase();
 
 /** Text on top of the accent: white when it is readable, otherwise near-black. */

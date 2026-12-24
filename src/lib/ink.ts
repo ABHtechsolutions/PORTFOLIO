@@ -20,7 +20,9 @@ function brightness(x: number, y: number, skip: (e: Element) => boolean): number
   }
   return 1;
 }
-/** "dark" or "light" lettering for something that covers this box. */
-export function inkFor(r: DOMRect, skip: (e: Element) => boolean): "dark" | "light" {
-  const y = Math.max(2, r.top + r.height / 2), of = [0.12, 0.5, 0.88].map((k) => brightness(r.left + r.width * k, y, skip)); return of.reduce((s, v) => s + v, 0) / of.length > MIDDLE ? "dark" : "light";
-}
+/** How bright the page is behind this box, 0 to 1. */
+export function behind(r: DOMRect, skip: (e: Element) => boolean) { const y = Math.max(2, r.top + r.height / 2), of = [0.12, 0.5, 0.88].map((k) => brightness(r.left + r.width * k, y, skip)); return of.reduce((s, v) => s + v, 0) / of.length; }
+/** "dark" or "light" lettering on something this bright. */
+export const inkOn = (b: number): "dark" | "light" => (b > MIDDLE ? "dark" : "light");
+/** The contrast between two brightnesses, 1 to 21. */
+export const apart = (a: number, b: number) => (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
