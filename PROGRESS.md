@@ -7,14 +7,14 @@ Status: **done**, **partly** or **missing**. Work continues from the first item 
 | Item | Status | Note |
 | --- | --- | --- |
 | City, "Enter my website", ribbon, black bar, flat hero, blurred TEMPLATE, logo slider, name box, peeking character, replay button | done | none left in the code |
-| Cursor dot | partly | still on every page |
-| Dotted glow behind the cursor | partly | still on every page |
+| Cursor dot | done | removed |
+| Dotted glow behind the cursor | done | removed |
 
 ## A. Opening
 | Item | Status | Note |
 | --- | --- | --- |
 | 1 Loader "It starts with a dot" | done | |
-| 2 WHO ARE YOU? | partly | all 19 roam at once; brief asks for 8 to 10 (4 on phones), and for "Is that you?" every 5 seconds |
+| 2 WHO ARE YOU? | done | 10 on desktop, 4 on phones; one steps forward and asks every 5 seconds; "See all 19" and "Skip" |
 | 3 Colour floods the screen and clears to the hero | done | checked with the fashion designer |
 
 ## B. Navigation
@@ -29,9 +29,9 @@ Status: **done**, **partly** or **missing**. Work continues from the first item 
 | 2 About | done | three people from public/about-team.png |
 | 3 Idea, Concept, Design, Launch | done | |
 | 4 Services | done | |
-| 5 Why you need a website | missing | |
+| 5 Why you need a website | done | words for all 19 characters, prefilled WhatsApp message |
 | 6 Work | done | |
-| 7 Concept beats template device | missing | only a table |
+| 7 Concept beats template device | done | every key, dial and switch tested by mouse, touch and keyboard; plain list without 3D or motion |
 | 8 Seven steps | partly | one drawn hand with stickers; the seven photos are not in public/hand; no speech bubbles |
 | 9 Footer | partly | boxes and plant appear before the people |
 

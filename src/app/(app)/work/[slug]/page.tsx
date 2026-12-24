@@ -6,7 +6,6 @@ import { PageHero } from "@/components/site/PageHero";
 import { Section } from "@/components/site/SectionHeading";
 import { Check } from "@/components/site/Button";
 import { ConceptPreview } from "@/components/site/ConceptPreview";
-import { ContactBand } from "@/components/site/ContactBand";
 
 export const dynamicParams = false;
 export const generateStaticParams = () => PROJECTS.map((p) => ({ slug: p.slug }));
@@ -20,14 +19,14 @@ export default async function CaseStudy({ params }: PageProps<"/work/[slug]">) {
   if (!p) notFound();
   const next = PROJECTS[(PROJECTS.indexOf(p) + 1) % PROJECTS.length];
   const block = (label: string, body: React.ReactNode) => (
-    <div className="grid gap-4 md:grid-cols-[1fr_2fr] md:gap-20" data-reveal><p className="text-[13px] text-[var(--quiet)]">{label}</p><div className="text-lg leading-relaxed text-[#111111]">{body}</div></div>
+    <div className="grid gap-4 md:grid-cols-[1fr_2fr] md:gap-20" data-reveal><p className="h-tag">{label}</p><div className="text-lg leading-relaxed text-[#111111]">{body}</div></div>
   );
   return (
     <>
-      <PageHero eyebrow={p.title} title={p.line} crumbs={[{ href: "/work", label: "Concepts" }]}>
-        {p.kind === "concept" && <span className="rounded-full border border-[var(--rule)] px-4 py-1.5 text-[13px] text-[var(--quiet)]">Concept design, not client work</span>}
+      <PageHero eyebrow={p.title} title={p.line} crumbs={[{ href: "/work", label: "Work" }]}>
+        {p.kind === "concept" && <span className="rounded-full border border-[var(--rule)] px-4 py-1.5 h-tag">Concept design</span>}
       </PageHero>
-      <section className="px-6 pb-[110px]"><div data-flip-target className="mx-auto max-w-[1040px] overflow-hidden rounded-2xl"><ConceptPreview kind={p.preview} /></div></section>
+      <section className="px-5 pb-[72px] md:px-10 md:pb-[104px]"><div data-flip-target className="mx-auto max-w-[1180px] overflow-hidden rounded-2xl"><ConceptPreview kind={p.preview} /></div></section>
       <Section><div className="space-y-14">
         {block("The need", p.need)}
         {block("The concept", p.concept)}
@@ -35,8 +34,7 @@ export default async function CaseStudy({ params }: PageProps<"/work/[slug]">) {
         {block("Features", <ul className="space-y-3">{p.features.map((d) => <li key={d} className="flex gap-3"><Check />{d}</li>)}</ul>)}
         {block("The result", p.result)}
       </div></Section>
-      <Section tone="grey"><Link href={`/work/${next.slug}`} className="block" data-reveal><p className="text-[13px] text-[var(--quiet)]">Next concept</p><p className="mt-2 text-4xl font-medium tracking-[-0.035em] hover:text-[var(--accent-text)] md:text-5xl">{next.title} →</p></Link></Section>
-      <ContactBand />
+      <Section tone="grey"><Link href={`/work/${next.slug}`} className="block" data-reveal><p className="h-tag">Next concept</p><p className="mt-2 h-mid hover:text-[var(--accent-text)]">{next.title} →</p></Link></Section>
     </>
   );
 }

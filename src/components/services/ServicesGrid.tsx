@@ -20,7 +20,7 @@ export function ServicesGrid() {
   return (
     <section id="services" data-guide="services" className="services-grid" aria-labelledby="services-title">
       <div className="mx-auto max-w-[1180px]">
-        <div className="text-center"><h2 id="services-title" className="text-[clamp(2.7rem,6.6vw,6rem)] font-extrabold leading-[0.98] tracking-[-0.055em] text-[#14170F]" data-split>What we build. <span className="block text-[#5D594D]">Built around you.</span></h2><p className="mx-auto mt-5 max-w-[520px] text-lg text-[#45433A]" data-reveal>Three things we make, and how we get them to you.</p></div>
+        <div className="text-center"><h2 id="services-title" className="text-[clamp(2.1rem,5.4vw,5.2rem)] text-[#14170F]" data-split>What we build. <span className="block text-[#5D594D]">Built around you.</span></h2><p className="mx-auto mt-5 max-w-[520px] text-lg text-[#45433A]" data-reveal>Three things we make, and how we get them to you.</p></div>
         <ul className="sv-list">
           {SERVICES.map((s, i) => { const { wide, Art, big } = LOOK[i % LOOK.length]; return <Card key={s.slug} label={s.title} title={big} text={s.short} link={`More about ${s.title.toLowerCase()}`} href={`/services/${s.slug}`} wide={wide} slug={s.slug}><Art /></Card>; })}
           <Card label="Design" title="One idea. Every screen." text="Every page is designed for phone, tablet and desktop, not squeezed to fit later." link="See our concepts" href="/work" wide><ScreensArt /></Card>

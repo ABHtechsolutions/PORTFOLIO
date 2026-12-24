@@ -9,13 +9,13 @@ const SOLID = "a[data-flip],button,input,textarea,select,summary,svg[role=img],c
 /** Everything readable or clickable that is on (or just outside) the screen right now. */
 export function readSolids(site: HTMLElement, around = 60): Box[] {
   const out: Box[] = [], vh = innerHeight, push = (r: DOMRect, p = 0) => { if (r.width > 3 && r.height > 3 && r.bottom > -around && r.top < vh + around && r.right > 0 && r.left < innerWidth) out.push({ l: r.left - p, t: r.top - p, r: r.right + p, b: r.bottom + p }); };
-  site.querySelectorAll<HTMLElement>(SOLID).forEach((e) => { if (!e.closest(".cursor")) push(e.getBoundingClientRect()); });
+  site.querySelectorAll<HTMLElement>(SOLID).forEach((e) => { push(e.getBoundingClientRect()); });
   // pill buttons are links with padding: use the whole pill
   site.querySelectorAll<HTMLElement>("a[data-magnetic]").forEach((e) => push(e.getBoundingClientRect()));
   const w = document.createTreeWalker(site, NodeFilter.SHOW_TEXT), range = document.createRange();
   for (let n = w.nextNode(); n; n = w.nextNode()) {
     const p = n.parentElement; if (!p || !n.nodeValue?.trim()) continue;
-    const r = p.getBoundingClientRect(); if (r.bottom < -around || r.top > vh + around || !r.width || p.closest("svg,select,.cursor,script,style")) continue;
+    const r = p.getBoundingClientRect(); if (r.bottom < -around || r.top > vh + around || !r.width || p.closest("svg,select,script,style")) continue;
     range.selectNodeContents(n); for (const x of range.getClientRects()) push(x);
   }
   out.push({ l: 0, t: -around, r: innerWidth, b: 72 }); // the header

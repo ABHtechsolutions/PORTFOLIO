@@ -39,13 +39,13 @@ function Scene({ sim, shot, tier, awake, open, onLive, onLoad, onFrame }: Props)
   const [shapes, setShapes] = useState<Record<number, Shape>>({}), cb = useRef({ onLive, onLoad, onFrame }), size = useThree((s) => s.size), gl = useThree((s) => s.gl), setDpr = useThree((s) => s.setDpr), invalidate = useThree((s) => s.invalidate), q = useMemo<Quality>(() => ({ seg: [24, 32, 40][tier], low: true }), [tier]);
   const asked = useRef(new Set<number>()), ready = useRef(new Set<number>()), rate = useRef({ n: 0, t: 0, step: 0 });
   useEffect(() => { cb.current = { onLive, onLoad, onFrame }; });
-  // everybody is sculpted in a few workers side by side, and nobody is shown before all of them are ready
+  // the ones who begin are sculpted in a few workers side by side, and nobody is shown before all of them are ready; the others follow when they are needed
   useEffect(() => {
-    let on = true; const team = Array.from({ length: Math.max(1, Math.min(4, (navigator.hardwareConcurrency || 4) - 2)) }, () => new Sculptor()), mine = asked.current, all = sim.walkers.length; let turn = 0;
+    let on = true; const team = Array.from({ length: Math.max(1, Math.min(4, (navigator.hardwareConcurrency || 4) - 2)) }, () => new Sculptor()), mine = asked.current, first = sim.cast.slice(0, sim.f.show); let turn = 0;
     const next = (i: number) => { if (mine.has(i)) return; mine.add(i); void team[turn++ % team.length].get(sim.walkers[i].c.id, FINE[tier]).then((g) => { if (on) setShapes((p) => ({ ...p, [i]: g })); }); };
-    cb.current.onLive({ need: next }); cb.current.onLoad(0.12); for (let i = 0; i < all; i++) next(i); return () => { on = false; team.forEach((s) => s.stop()); mine.clear(); };
+    cb.current.onLive({ need: next }); cb.current.onLoad(0.12); first.forEach(next); return () => { on = false; team.forEach((s) => s.stop()); mine.clear(); };
   }, [sim, tier]);
-  const isReady = (i: number) => { ready.current.add(i); sim.walkers[i].ready = true; const n = ready.current.size, all = sim.walkers.length; if (n < all) cb.current.onLoad(0.12 + (n / all) * 0.86); else { let f = 0; const g = () => { invalidate(); if (++f > 3) cb.current.onLoad(1); else requestAnimationFrame(g); }; g(); } };
+  const isReady = (i: number) => { ready.current.add(i); sim.walkers[i].ready = true; const n = ready.current.size, all = sim.f.show; if (n > all) return; if (n < all) cb.current.onLoad(0.12 + (n / all) * 0.86); else { let f = 0; const g = () => { invalidate(); if (++f > 3) cb.current.onLoad(1); else requestAnimationFrame(g); }; g(); } };
   useFrame(({ camera }, raw) => {
     const dt = Math.min(raw, 0.05); cb.current.onFrame(dt); const c = camera as THREE.OrthographicCamera, s = Math.sin(shot.e), k = Math.cos(shot.e), dx = (shot.sx - size.width / 2) / shot.u, dy = (shot.sy - size.height / 2) / shot.u; c.position.set(shot.x - dx, dy * k + s * 60, shot.z - dy * s + k * 60); c.rotation.set(-shot.e, 0, 0); if (c.zoom !== shot.u) { c.zoom = shot.u; c.updateProjectionMatrix(); }
     if (!open || raw > 0.4) return; const r = rate.current; r.n++; r.t += raw; if (r.t < 2) return; const fps = r.n / r.t; r.n = r.t = 0; if (fps < 44 && r.step < 3) { r.step++; setDpr(Math.max(1, gl.getPixelRatio() * 0.8)); } // a slow computer draws fewer pixels

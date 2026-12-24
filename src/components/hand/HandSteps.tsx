@@ -7,14 +7,14 @@ import { STAGES } from "@/data/process";
 import { useAudience } from "@/lib/audience";
 import { useGfx } from "@/lib/gfx";
 import { jumpTo } from "@/lib/scroll";
-import { EACH, HAND_PICTURE, HAND_SIZE, LAND, landedAt, placeOf, stageAt, STICKERS, timeOf, travel, UP } from "./plan";
+import { EACH, HAND_PICTURE, HAND_SIZE, LAND, landedAt, placeOf, stageAt, SAYS, STICKERS, timeOf, travel, UP } from "./plan";
 import { peel, StickerBack, StickerFace } from "./StickerFace";
 
 /** The strip under the pinned part, --rest in globals.css. */
 const REST = 64;
 
 /** "Seven steps in one hand": every step is a sticker that lands on an open hand. Without motion it is the finished hand beside a plain list. */
-export function HandSteps() {
+export function HandSteps({ photos = null }: { /** Seven photos, one gesture for every step. */ photos?: string[] | null }) {
   const env = useGfx(), live = !!env && !env.still, who = useAudience(), root = useRef<HTMLElement>(null), api = useRef<{ look: (i: number) => void; clap: () => void; go: (i: number) => void } | null>(null), [five, setFive] = useState(false);
   const picture = HAND_PICTURE ?? `/hand/${who?.id ?? "other"}.webp`;
 
@@ -24,7 +24,9 @@ export function HandSteps() {
 
     // ---------- the text: the old line goes up, the new one comes in ----------
     lines.forEach((l) => gsap.set(l, { yPercent: 115 }));
-    const text = () => { const next = looking >= 0 ? looking : landed - 1; if (next === shown) return; const way = next > shown ? 1 : -1; if (shown >= 0) gsap.to(lines[shown], { yPercent: -115 * way, duration: 0.3, ease: "power2.in", overwrite: true }); if (next >= 0) gsap.fromTo(lines[next], { yPercent: 115 * way }, { yPercent: 0, duration: 0.42, delay: 0.1, ease: "power3.out", stagger: 0.03, overwrite: true }); steps.forEach((s, i) => { if (i === next) s.setAttribute("aria-current", "step"); else s.removeAttribute("aria-current"); }); shown = next; };
+    // the hand has something to say about every step, and shows its gesture for it
+    const tip = q(".hand-tip")[0] as HTMLElement, shots = q(".hand-shot") as HTMLElement[], say = (n: number) => { gsap.killTweensOf(tip); shots.forEach((s, i) => { s.dataset.on = String(i === Math.max(0, n)); }); if (n < 0) { gsap.to(tip, { scale: 0, duration: 0.15 }); return; } gsap.timeline().to(tip, { scale: 0, duration: 0.12, ease: "power2.in" }).call(() => { tip.textContent = SAYS[n]; }).to(tip, { scale: 1, duration: 0.34, ease: "back.out(2)" }, 0.2); };
+    const text = () => { const next = looking >= 0 ? looking : landed - 1; if (next === shown) return; const way = next > shown ? 1 : -1; if (shown >= 0) gsap.to(lines[shown], { yPercent: -115 * way, duration: 0.3, ease: "power2.in", overwrite: true }); if (next >= 0) gsap.fromTo(lines[next], { yPercent: 115 * way }, { yPercent: 0, duration: 0.42, delay: 0.1, ease: "power3.out", stagger: 0.03, overwrite: true }); steps.forEach((s, i) => { if (i === next) s.setAttribute("aria-current", "step"); else s.removeAttribute("aria-current"); }); shown = next; say(next); };
 
     // ---------- one timeline for everything; scrolling only says where on it to go ----------
     const t = gsap.timeline({ paused: true, onUpdate: () => { const n = landedAt(t.time()); if (n !== landed) { landed = n; looking = -1; stickers.forEach((s, i) => { s.dataset.on = String(i < n); }); } text(); } });
@@ -35,7 +37,7 @@ export function HandSteps() {
         .fromTo(folds[i], { k: 0.62 }, { k: 0, duration: 0.3, ease: "power2.out", onUpdate: draw(i) }, at + LAND).to(fly[i], { scaleX: 1.08, scaleY: 0.92, duration: 0.07, ease: "sine.out" }, at + LAND).to(fly[i], { scaleX: 1, scaleY: 1, duration: 0.24, ease: "back.out(2.4)" }, at + LAND + 0.07)
         .to(rig, { yPercent: i === 5 ? 2.6 : 1.5, rotation: (STICKERS[i].x - 46) * 0.035, duration: 0.09, ease: "sine.out" }, at + LAND).to(rig, { yPercent: 0, rotation: 0, duration: 0.28, ease: "back.out(2.2)" }, at + LAND + 0.09);
     });
-    const end = timeOf(7); t.to(rig, { rotation: -7, duration: 0.24, ease: "sine.inOut" }, end).to(rig, { rotation: 6, duration: 0.3, ease: "sine.inOut" }).to(rig, { rotation: -4, duration: 0.28, ease: "sine.inOut" }).to(rig, { rotation: 0, duration: 0.3, ease: "sine.inOut" }).fromTo(q(".hand-say"), { scale: 0, rotation: -12 }, { scale: 1, rotation: -4, duration: 0.42, ease: "back.out(2)" }, end + 0.55).to({}, { duration: 0.01 }, timeOf(8) - 0.01);
+    const end = timeOf(7); t.to(rig, { rotation: -7, duration: 0.24, ease: "sine.inOut" }, end).to(rig, { rotation: 6, duration: 0.3, ease: "sine.inOut" }).to(rig, { rotation: -4, duration: 0.28, ease: "sine.inOut" }).to(rig, { rotation: 0, duration: 0.3, ease: "sine.inOut" }).fromTo(q(".hand-say"), { scale: 0, rotation: -12 }, { scale: 1, rotation: -4, duration: 0.42, ease: "back.out(2)" }, end + 0.55).fromTo(q(".hand-tip-in"), { autoAlpha: 1 }, { autoAlpha: 0, duration: 0.15 }, end + 0.4).to({}, { duration: 0.01 }, timeOf(8) - 0.01);
     const go = (n: number) => { if (n === want) return; want = n; const to = timeOf(n); gsap.to(t, { time: to, duration: travel(t.time(), to), ease: "none", overwrite: true }); };
     const sync = () => { const r = el.getBoundingClientRect(), long = r.height - REST - stage.offsetHeight; go(r.top > innerHeight * 0.62 ? -1 : r.top > 0 || long <= 0 ? 0 : stageAt(-r.top / long)); };
     const st = ScrollTrigger.create({ trigger: el, start: "top bottom", end: "bottom top", onUpdate: sync, onToggle: sync, onRefresh: sync }); t.time(0.001).time(0); faces.forEach((f) => peel(f, 0)); sync();
@@ -49,7 +51,7 @@ export function HandSteps() {
       q(".st-jump").forEach((s, i) => c.to(s, { y: -26 - (i % 3) * 9, rotation: i % 2 ? 9 : -9, duration: 0.18, ease: "power2.out" }, 0.09 + (i % 4) * 0.02).to(s, { y: 0, rotation: 0, duration: 0.5, ease: "bounce.out" }, 0.27 + (i % 4) * 0.02)); c.to(q(".hand-say"), { scale: 0, duration: 0.18, ease: "back.in(2)" }, 0.1); };
     const goTo = (i: number) => { const r = el.getBoundingClientRect(); jumpTo(scrollY + r.top + (r.height - REST - stage.offsetHeight) * placeOf(i + 1)); };
     api.current = { look, clap, go: (i) => { if (i >= landed) goTo(i); else look(i); } };
-    return () => { api.current = null; off.forEach((f) => f()); st.kill(); clapping?.kill(); gsap.killTweensOf([t, ...folds, ...lines.flat()]); t.revert(); gsap.set([...lines.flat(), tilt, ...q(".hand-clap,.st-jump,.hand-lines,.hand-say")], { clearProps: "all" }); faces.forEach((f) => peel(f, 0)); stickers.forEach((s) => { delete s.dataset.on; }); fly.forEach((f) => { delete f.dataset.back; }); };
+    return () => { api.current = null; off.forEach((f) => f()); st.kill(); clapping?.kill(); gsap.killTweensOf([t, ...folds, ...lines.flat()]); t.revert(); gsap.set([...lines.flat(), tilt, ...q(".hand-clap,.st-jump,.hand-lines,.hand-say,.hand-tip,.hand-tip-in")], { clearProps: "all" }); faces.forEach((f) => peel(f, 0)); stickers.forEach((s) => { delete s.dataset.on; }); fly.forEach((f) => { delete f.dataset.back; }); };
   }, [live]);
 
   const highFive = (e: React.MouseEvent) => { api.current?.clap(); setFive(true); if (!e.detail) requestAnimationFrame(() => root.current?.querySelector<HTMLElement>(".hand-start")?.focus()); }; // from the keyboard: on to the new button
@@ -64,8 +66,9 @@ export function HandSteps() {
           <div className="hand-more"><Link href="/process" className="hand-link">See what happens in each step</Link><Link href="/contact" className="hand-start" data-on={five} tabIndex={five ? undefined : -1} aria-hidden={five ? undefined : true}>Start step one</Link></div>
         </div>
         <div className="hand-side"><div className="hand-tilt"><div className="hand-rig"><div className="hand-clap">
-          {/* eslint-disable-next-line @next/next/no-img-element -- a small ready-made picture whose places are measured in percent */}
-          <img src={picture} alt="" width={HAND_SIZE.w} height={HAND_PICTURE ? HAND_SIZE.h : 1470} loading="lazy" decoding="async" draggable={false} />
+          {/* eslint-disable @next/next/no-img-element -- ready-made pictures whose places are measured in percent */}
+          {photos ? photos.map((f, i) => <img key={f} src={f} alt="" className="hand-shot" data-on={i === 0} loading="lazy" decoding="async" draggable={false} />) : <img src={picture} alt="" width={HAND_SIZE.w} height={HAND_PICTURE ? HAND_SIZE.h : 1470} loading="lazy" decoding="async" draggable={false} />}
+          {/* eslint-enable @next/next/no-img-element */}
           <button type="button" className="hand-palm" aria-label="High five" onClick={highFive} />
           {STICKERS.map((s, i) => (
             <button key={s.word} type="button" className="st" style={{ left: `${s.x}%`, top: `${s.y}%`, width: `${s.w}%`, aspectRatio: `${s.box[0]} / ${s.box[1]}`, rotate: `${s.tilt}deg` }} aria-label={`Step ${i + 1}, ${s.word}: ${STAGES[i].short}`}
@@ -74,7 +77,7 @@ export function HandSteps() {
             </button>
           ))}
           <svg aria-hidden viewBox="-100 -100 200 200" className="hand-lines">{Array.from({ length: 12 }, (_, i) => { const a = (i / 12) * Math.PI * 2 + 0.13; return <line key={i} x1={+(Math.cos(a) * 72).toFixed(2)} y1={+(Math.sin(a) * 72).toFixed(2)} x2={+(Math.cos(a) * 94).toFixed(2)} y2={+(Math.sin(a) * 94).toFixed(2)} />; })}</svg>
-          <span aria-hidden className="hand-say">High five?</span>
+          <span aria-hidden className="hand-tip-in"><span className="hand-tip" /></span><span aria-hidden className="hand-say">High five?</span>
         </div></div></div></div>
       </div>
     </section>

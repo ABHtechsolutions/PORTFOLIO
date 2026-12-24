@@ -17,12 +17,11 @@ type Leaving = { clone?: HTMLElement; timer: ReturnType<typeof setTimeout> };
  *   data-split                     heading appears line by line
  *   data-magnetic                  button leans towards the cursor
  *   data-flip on a link            its [data-flip-media] picture grows into the next page's [data-flip-target]
- *   data-cursor="View"             label shown on the custom cursor
  * Nothing runs with reduced motion, and everything is visible without JavaScript.
  */
 export function SiteMotion() {
   const path = usePathname(), router = useRouter();
-  const curtain = useRef<HTMLDivElement>(null), dot = useRef<HTMLDivElement>(null), label = useRef<HTMLSpanElement>(null);
+  const curtain = useRef<HTMLDivElement>(null);
   const lenis = useRef<Lenis | null>(null), leaving = useRef<Leaving | null>(null);
 
   useEffect(() => {
@@ -38,24 +37,6 @@ export function SiteMotion() {
       const tick = (t: number) => l.raf(t * 1000), gate = () => (document.documentElement.dataset.gate ? l.stop() : l.start());
       gsap.ticker.add(tick); gate(); window.addEventListener("abh:gate", gate);
       off.push(() => { gsap.ticker.remove(tick); window.removeEventListener("abh:gate", gate); l.destroy(); lenis.current = null; setSmooth(null); });
-
-      const el = dot.current, tx = label.current;
-      if (el && tx) {
-        const x = gsap.quickTo(el, "x", { duration: 0.35, ease: "power3" }), y = gsap.quickTo(el, "y", { duration: 0.35, ease: "power3" });
-        let state = "";
-        const move = (e: PointerEvent) => {
-          if (!state) gsap.set(el, { x: e.clientX, y: e.clientY, autoAlpha: 1 });
-          x(e.clientX); y(e.clientY);
-          const t = e.target as Element, named = t.closest?.<HTMLElement>("[data-cursor]")?.dataset.cursor ?? "", next = t.closest?.(".gate,.stage,.hero,.desk,.hand,.light,input,textarea,select") ? "off" : named || (t.closest?.("a,button,summary,label") ? "link" : "dot");
-          if (next === state) return; state = next; tx.textContent = named;
-          gsap.to(el.firstElementChild, { scale: next === "off" ? 0 : 1, width: named ? 76 : next === "link" ? 38 : 12, height: named ? 76 : next === "link" ? 38 : 12, opacity: named ? 1 : next === "link" ? 0.25 : 0.9, duration: 0.3, ease: "power3.out" });
-        };
-        const reset = () => { state = "x"; tx.textContent = ""; gsap.to(el.firstElementChild, { width: 12, height: 12, opacity: 0.9, duration: 0.3 }); };
-        window.addEventListener("abh:page", reset); off.push(() => window.removeEventListener("abh:page", reset));
-        const hide = () => gsap.to(el, { autoAlpha: 0, duration: 0.2 }), show = () => gsap.to(el, { autoAlpha: 1, duration: 0.2 });
-        window.addEventListener("pointermove", move, { passive: true }); document.documentElement.addEventListener("pointerleave", hide); document.documentElement.addEventListener("pointerenter", show);
-        off.push(() => { window.removeEventListener("pointermove", move); document.documentElement.removeEventListener("pointerleave", hide); document.documentElement.removeEventListener("pointerenter", show); });
-      }
     }
     return () => off.forEach((f) => f());
   }, []);
@@ -88,7 +69,7 @@ export function SiteMotion() {
   // arriving on a page
   useEffect(() => {
     if (calm()) return;
-    const l = leaving.current; leaving.current = null; window.dispatchEvent(new Event("abh:page"));
+    const l = leaving.current; leaving.current = null;
     if (l) {
       clearTimeout(l.timer); lenis.current?.start(); lenis.current?.scrollTo(0, { immediate: true, force: true });
       const target = document.querySelector<HTMLElement>("[data-flip-target]");
@@ -127,7 +108,6 @@ export function SiteMotion() {
   return (
     <>
       <div ref={curtain} aria-hidden className="invisible fixed inset-0 z-[70] grid place-items-center bg-[var(--accent)] text-[var(--on-accent)]"><span className="text-4xl font-semibold tracking-[-0.05em]">ABH</span></div>
-      <div ref={dot} aria-hidden className="cursor"><div className="grid h-3 w-3 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-[var(--accent)] text-[13px] font-medium text-[var(--on-accent)] opacity-90"><span ref={label} /></div></div>
     </>
   );
 }

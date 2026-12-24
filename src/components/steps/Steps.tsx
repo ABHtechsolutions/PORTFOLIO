@@ -64,7 +64,7 @@ export function Steps() {
         <div className="steps-light dots relative flex min-h-[100svh] flex-col items-center justify-center px-6 text-center">
           {STEPS.map((s) => <div key={s.tile} aria-hidden data-slot={s.tile} className={`tile tile-${s.tile}`}>{still(s.tile)}</div>)}
           <div data-intro className="relative z-[2]">
-            <h2 id="steps-title" className="text-[clamp(2.7rem,8.1vw,8.2rem)] font-extrabold leading-[0.96] tracking-[-0.055em] text-[#111111]"><span className="sr-only">{TITLE.join(" ")}</span>{TITLE.map((l) => <span key={l} aria-hidden className="block">{l.split(" ").map((w, i) => <span key={w} className="-mb-[.18em] inline-block overflow-hidden px-[.06em] pb-[.18em] align-top"><span data-rise className="inline-block">{w}{i === 0 ? "\u00A0" : ""}</span></span>)}</span>)}</h2>
+            <h2 id="steps-title" className="text-[clamp(2.1rem,7vw,7.4rem)] text-[#111111]"><span className="sr-only">{TITLE.join(" ")}</span>{TITLE.map((l) => <span key={l} aria-hidden className="block">{l.split(" ").map((w, i) => <span key={w} className="-mb-[.18em] inline-block overflow-hidden px-[.06em] pb-[.18em] align-top"><span data-rise className="inline-block">{w}{i === 0 ? "\u00A0" : ""}</span></span>)}</span>)}</h2>
             <p className="mt-6 text-lg text-[#55534E] md:mt-8 md:text-xl">Scroll to watch it come to life.</p>
           </div>
         </div>

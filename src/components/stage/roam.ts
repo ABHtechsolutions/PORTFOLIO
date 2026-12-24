@@ -4,22 +4,23 @@ import { getCharacter, type CharacterConfig } from "@/components/characters/conf
 import { restOf, settle, wave } from "@/components/characters/motion";
 import type { Look, Pose } from "@/components/characters/rig";
 import { STRIDE } from "@/components/people/gait";
+import { INTROS, REPLIES } from "@/data/chat";
 
 /**
- * The people on the plain ground: where they walk and who meets whom. Everybody is here at the same time. No drawing happens here.
+ * The people on the plain ground: where they walk and who meets whom. A few are here at a time; now and then one leaves and somebody else comes. No drawing happens here.
  * The camera has no perspective, so a body with its name always covers a box of the same size on screen. Two people keep out of each
  * other's way when their feet are far enough apart sideways or `bz` apart in depth, and that is the only rule every walk has to respect.
  */
-export type Field = { w: number; h: number; u: number; x: number; z0: number; z1: number; talk: number; body: number; bz: number; names: number[]; /** The room each person asks for sideways: the body, or a part of a long name. */ wide: number[]; talks: number; label: number; tall: number; home: number; rows: number };
+export type Field = { w: number; h: number; u: number; x: number; z0: number; z1: number; talk: number; body: number; bz: number; names: number[]; /** The room each person asks for sideways: the body, or a part of a long name. */ wide: number[]; talks: number; label: number; tall: number; home: number; rows: number; /** How many people are on the ground at the same time. */ show: number };
 export const PITCH = 0.36, SIN = Math.sin(PITCH), COS = Math.cos(PITCH), TALL = 2.36, TOP = 62;
 /** How much of the ground everybody may cover; with more, nobody finds a way through. `DEEP`: how much of a person's height must stay free in front of them. `NAME`: how much of a long name counts as width; the rest may pass behind somebody for a moment. */
 const FILL = 0.24, SLIM = 0.3, FLAT = 0.27, DEEP = 0.4, NAME = 0.6;
 /** Turns the size of the window into world units. `u` is pixels per unit, and the ground runs from z0 (far) to z1 (near), above the sentence at the bottom. */
 export function fieldOf(w: number, h: number): Field {
-  const flat = h < 560, slim = w < 640, n = AUDIENCES.length, label = slim || flat ? 22 : 28, mid = h / 2, low = h - (flat ? 84 : slim ? 136 : 160) - label, names = AUDIENCES.map((a) => Math.round(a.label.length * (slim || flat ? 5.7 : 7.3) + (slim || flat ? 12 : 22))), mean = names.reduce((a, b) => a + b, 0) / n, room = (u: number) => names.map((v) => Math.max(0.94 * u, v * NAME)), sum = (a: number[]) => a.reduce((p, q) => p + q, 0);
-  let u = Math.min((h * 0.24) / (TALL * COS), w / 3.5); while (u > 20 && (sum(room(u)) * (TALL * COS * u * DEEP + label)) / (w * (low + label - TOP)) > (slim ? SLIM : flat ? FLAT : FILL)) u -= 0.5;
+  const flat = h < 560, slim = w < 640, n = AUDIENCES.length, show = slim || flat ? 4 : w < 1100 ? 8 : 10, label = slim || flat ? 22 : 28, mid = h / 2, low = h - (flat ? 84 : slim ? 136 : 160) - label, names = AUDIENCES.map((a) => Math.round(a.label.length * (slim || flat ? 5.7 : 7.3) + (slim || flat ? 12 : 22))), mean = names.reduce((a, b) => a + b, 0) / n, room = (u: number) => names.map((v) => Math.max(0.94 * u, v * NAME)), sum = (a: number[]) => a.reduce((p, q) => p + q, 0);
+  let u = Math.min((h * (slim ? 0.21 : 0.25)) / (TALL * COS), w / 3.5); while (u > 20 && (((sum(room(u)) * show) / n) * (TALL * COS * u * DEEP + label)) / (w * (low + label - TOP)) > (slim ? SLIM : flat ? FLAT : FILL)) u -= 0.5;
   const tall = TALL * COS * u, z0 = (Math.min(TOP + tall, low - 10) - mid) / (SIN * u), z1 = (low - mid) / (SIN * u), bz = (tall * DEEP + label) / (SIN * u), x = w / 2 / u - (mean / 2 + 8) / u;
-  return { w, h, u, x, z0, z1, talk: z0, body: 0.94 * u, bz, names, wide: room(u), talks: slim || flat ? 1 : 2, label, tall, home: (z0 + z1) / 2, rows: Math.max(2, Math.min(7, Math.floor((z1 - z0) / (bz * 1.03)) + 1)) };
+  return { w, h, u, x, z0, z1, show, talk: Math.min(z1, z0 + 64 / (SIN * u)), body: 0.94 * u, bz, names, wide: room(u), talks: slim || flat ? 1 : 2, label, tall, home: (z0 + z1) / 2, rows: Math.max(2, Math.min(Math.ceil(show / 2.2), Math.floor((z1 - z0) / (bz * 1.03)) + 1)) };
 }
 
 /** The camera of the opening line-up: four people side by side, large, with their feet at `feet` pixels from the top. */
@@ -38,17 +39,21 @@ class Path {
   at(d: number) { return this.raw(this.time(Math.max(0, d))); }
   dir(d: number) { const t = this.time(Math.max(0, d)), p = this.raw(Math.max(0, t - 0.02)), q = this.raw(Math.min(1, t + 0.02)); return Math.atan2(q.x - p.x, q.z - p.z); }
 }
-type Mode = "off" | "line" | "stand" | "walk" | "chat" | "held" | "chosen";
+type Mode = "off" | "line" | "stand" | "walk" | "chat" | "held" | "ask" | "chosen";
 export type Walker = { i: number; c: CharacterConfig; pose: Pose; look: { current: Look }; x: number; z: number; yaw: number; face: number; mode: Mode; path: Path | null; gone: number; v: number; speed: number; until: number; then: (() => void) | null; stuck: number; show: number; seen: number; ready: boolean; gaze: number; act: gsap.core.Animation | null; rest: number; idle: number; check: number; been: number[]; last: number; met: number; away: number; usual: number; grow: number; dim: number; /** Was boxed in: may pass closely by the others until the next stop. */ slip: boolean };
-export type Talk = { a: Walker; b: Walker; there: number; todo: { t: number; f: () => void }[]; t: number; since: number };
+export type Talk = { a: Walker; b: Walker; there: number; todo: { t: number; f: () => void }[]; t: number; since: number; /** Who is speaking, and the line. */ say: { w: Walker; text: string } | null };
 const near = (a: number, b: number) => { let d = (b - a) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2; return d; };
 const STEP = 0.25, AHEAD = 4, SAFE = 1.03, TURN = 4.6, SLIP = 1.8, PATIENCE = 1.4;
 
 export class Roam {
   walkers: Walker[]; talks: Talk[] = []; f: Field; t = 0; held = -1; chosen = -1;
+  /** The one who has stepped forward: "Is that you?" `kept`: the visitor is about to answer. */ ask: { w: Walker; there: boolean; until: number } | null = null; kept = false;
+  /** Somebody who should come next but has not been drawn yet. */ wants = -1; cast: number[];
+  private askAt = 9e9; private late = 0; private asked: number[] = []; private swapAt = 9e9;
   private talkAt = 3; private thoughts = 0;
   constructor(f: Field, private rnd: () => number = Math.random) {
     this.f = f; this.walkers = AUDIENCES.map((a, i) => { const c = getCharacter(a.id); return { i, c, pose: restOf(c), look: { current: { x: 0, y: 0 } }, x: 99, z: 0, yaw: 0, face: 0, mode: "off", path: null, gone: 0, v: 0, speed: 1.36 + ((i * 7) % 10) * 0.035, until: 0, then: null, stuck: 0, show: 0, seen: -1, ready: false, gaze: 0, act: null, rest: 0.25 + ((i * 3) % 8) * 0.09, idle: 0, check: 0, been: Array(9).fill(-60), last: -1, met: 0, away: 0, usual: 1.36 + ((i * 7) % 10) * 0.035, grow: 1, dim: 1, slip: false }; });
+    const rest = this.walkers.map((w) => w.i).filter((i) => !FOUR.includes(i as 0)); for (let i = rest.length - 1; i > 0; i--) { const j = Math.floor(this.rnd() * (i + 1)); [rest[i], rest[j]] = [rest[j], rest[i]]; } this.cast = [...FOUR, ...rest]; // the first ones of this list begin
   }
   destroy() { for (const w of this.walkers) { w.act?.kill(); gsap.killTweensOf(w.pose); } }
   on() { return this.walkers.filter((w) => w.mode !== "off"); }
@@ -116,7 +121,7 @@ export class Roam {
   }
   /** Everybody lands on the ground in the same moment. Whoever stands in the opening line walks from there to a place of their own. */
   gather() {
-    const all = this.walkers.filter((w) => w.ready), to = this.spots(all.map((w) => w.i)); this.talkAt = this.t + 5;
+    const all = this.cast.slice(0, this.f.show).map((i) => this.walkers[i]).filter((w) => w.ready), to = this.spots(all.map((w) => w.i)); this.talkAt = this.t + 3; this.askAt = this.t + 5; this.swapAt = this.t + 11;
     for (const w of all) {
       const b = to.get(w.i)!; w.act?.kill();
       if (w.mode === "line") { w.act = settle(w.pose, w.c); w.face = 0; const at = (v: number) => ({ x: w.x + (b.x - w.x) * v, z: w.z + (b.z - w.z) * v }); w.slip = true; w.speed = 1.75; this.go(w, new Path({ x: w.x, z: w.z }, at(1 / 3), at(2 / 3), b)); w.check = this.t + 1.5; continue; }
@@ -124,18 +129,49 @@ export class Roam {
     }
   }
 
+  // ---------- one steps forward ----------
+  private free(w: Walker) { return (w.mode === "stand" || w.mode === "walk") && !w.then && !this.busy(w) && w.i !== this.held && Math.abs(w.x) <= this.edge(w.i) + 0.01; }
+  /** Every five seconds somebody else walks to the front and asks. */
+  private forward() {
+    const { f } = this, all = this.on().filter((w) => this.free(w) && this.asked.at(-1) !== w.i).sort((a, b) => this.asked.lastIndexOf(a.i) - this.asked.lastIndexOf(b.i) || Math.hypot(a.x, a.z - f.z1) - Math.hypot(b.x, b.z - f.z1));
+    for (const w of all.slice(0, 4)) for (const k of [0, -0.24, 0.24]) {
+      const e = this.edge(w.i), g = { x: Math.max(-e, Math.min(e, (k * f.w) / f.u)), z: f.z1 }; const slip = w.slip; if (this.late > (f.show < 6 ? 1 : 3)) w.slip = true; if (this.room(g, w) < (w.slip ? 0.7 : SAFE)) { w.slip = slip; continue; } const p = this.way(w, g, 4); if (!p) { w.slip = slip; continue; }
+      const ask = { w, there: false, until: this.t + 9 }; this.ask = ask; this.asked.push(w.i); w.speed = Math.max(w.usual, 1.6); this.go(w, p, () => { w.mode = "ask"; w.slip = false; w.path = null; w.speed = w.usual; w.face = 0; ask.there = true; ask.until = this.t + 3.4; w.act?.kill(); w.act = wave(w.pose, w.c); }); return true;
+    }
+    return false;
+  }
+  private asking() {
+    const k = this.ask; if (!k) { if (this.t > this.askAt) { if (this.forward()) { this.late = 0; this.askAt = this.t + 5; } else { this.late++; this.askAt = this.t + 0.4; } } return; } if (k.w.mode === "held") { if (this.kept || this.held === k.w.i) return; }
+    if (k.there ? k.w.mode !== "ask" : k.w.mode !== "walk" || !k.w.then) { this.ask = null; return; } if (this.kept || this.t < k.until) return;
+    this.ask = null; k.w.act?.kill(); k.w.act = settle(k.w.pose, k.w.c); this.stand(k.w, 0); this.askAt = Math.max(this.askAt, this.t + 0.2);
+  }
+  // ---------- somebody leaves, somebody else comes ----------
+  private swap() {
+    const { f } = this, on = this.on(); if (this.t < this.swapAt) return; if (on.length > f.show) { const w = on.find((o) => this.free(o)); if (w) this.exit(w); this.swapAt = this.t + 0.5; return; }
+    if (this.wants < 0) { const off = this.walkers.filter((w) => w.mode === "off").sort((a, b) => a.seen - b.seen || this.cast.indexOf(a.i) - this.cast.indexOf(b.i)); if (!off.length) { this.swapAt = this.t + 9; return; } this.wants = off[0].i; } // whoever has been away longest
+    if (!this.walkers[this.wants].ready) return; if (on.length >= f.show) { const w = on.filter((o) => this.free(o) && o.mode === "stand").sort((a, b) => a.seen - b.seen)[0]; if (w) this.exit(w); this.swapAt = this.t + (w ? 1 : 0.4); return; }
+    if (this.enter(this.walkers[this.wants])) { this.wants = -1; this.swapAt = this.t + (on.length + 1 < f.show ? 1 : f.show < 6 ? 13 : 9); } else this.swapAt = this.t + 0.3;
+  }
+  private out(w: Walker, s: number) { return s * (this.f.w / 2 + Math.max(this.f.names[w.i], this.f.body) / 2 + 12) / this.f.u; }
+  private exit(w: Walker) { const s = w.x < 0 ? -1 : 1; for (const k of [s, -s]) { const p = this.way(w, { x: this.out(w, k), z: w.z }, 4); if (!p) continue; this.go(w, p, () => { w.mode = "off"; w.path = null; w.x = 99; w.v = 0; w.slip = false; w.seen = this.t; w.act?.kill(); }); return; } }
+  private enter(w: Walker) {
+    const { z0, z1 } = this.f; Object.assign(w.pose, restOf(w.c)); w.slip = false; w.v = 0;
+    for (let k = 0; k < 5; k++) { const s = this.rnd() < 0.5 ? -1 : 1, a = { x: this.out(w, s), z: z0 + this.rnd() * (z1 - z0) }, g = { x: (this.rnd() * 0.9 - 0.2) * s * this.edge(w.i), z: z0 + this.rnd() * (z1 - z0) }; if (this.room(a) < SAFE || this.room(g) < SAFE) continue; Object.assign(w, { x: a.x, z: a.z, yaw: -s * 1.57, mode: "stand", show: 1 }); const p = this.way(w, g, 4); if (p) { w.seen = this.t; this.go(w, p); return true; } w.mode = "off"; w.x = 99; }
+    return false;
+  }
+
   // ---------- talking ----------
   private busy(w: Walker) { return this.talks.some((k) => k.a === w || k.b === w); }
   /** Two free people, picked at random, walk to a point between them. Nobody meets the same person twice in a row. */
   private meet() {
-    const { f } = this; if (this.on().length < 4) return false; const free = this.on().filter((w) => (w.mode === "stand" || w.mode === "walk") && !this.busy(w) && w.i !== this.held && Math.abs(w.x) < this.edge(w.i) + 0.01), pairs: { p: Walker; q: Walker; s: number }[] = [];
+    const { f } = this; if (this.on().length < 4) return false; const free = this.on().filter((w) => (w.mode === "stand" || w.mode === "walk") && !this.busy(w) && w.i !== this.held && this.free(w)), pairs: { p: Walker; q: Walker; s: number }[] = [];
     for (const p of free) for (const q of free) if (p.i < q.i && p.last !== q.i && q.last !== p.i && Math.hypot(p.x - q.x, p.z - q.z) < 13) pairs.push({ p, q, s: this.rnd() * 2 + (p.met + q.met) * 0.3 }); // whoever has talked least comes first a little more often
     pairs.sort((a, b) => a.s - b.s);
     for (const { p, q } of pairs.slice(0, 7)) {
-      const [a, b] = p.x < q.x ? [p, q] : [q, p], gap = Math.max(f.body + 0.4 * f.u, ((Math.max(f.names[a.i], f.body) + Math.max(f.names[b.i], f.body)) / 2) * SAFE + 6) / f.u, x = Math.max(-this.edge(a.i) + gap / 2, Math.min(this.edge(b.i) - gap / 2, (a.x + b.x) / 2 + (this.rnd() - 0.5) * 2)), z = Math.max(f.talk, Math.min(f.z1, (a.z + b.z) / 2 + (this.rnd() - 0.5) * 4)), ga = { x: x - gap / 2, z }, gb = { x: x + gap / 2, z };
+      const [a, b] = p.x < q.x ? [p, q] : [q, p], gap = Math.max(f.body + 0.4 * f.u, ((Math.max(f.names[a.i], f.body) + Math.max(f.names[b.i], f.body)) / 2) * SAFE + 6) / f.u, x = Math.max(-this.edge(a.i) + gap / 2, Math.min(this.edge(b.i) - gap / 2, (a.x + b.x) / 2 + (this.rnd() - 0.5) * 2)), z = Math.max(f.talk, Math.min(f.show < 6 ? f.home : f.z1, (a.z + b.z) / 2 + (this.rnd() - 0.5) * 4)), ga = { x: x - gap / 2, z }, gb = { x: x + gap / 2, z };
       if (this.walkers.some((o) => o !== a && o !== b && o.mode !== "off" && [[ga, a], [gb, b]].some(([g, w]) => this.gap(o.path ? o.path.b : o, g, o.i, (w as Walker).i) < SAFE))) continue;
       const pa = this.way(a, ga, 5, b); if (!pa) continue; const was = { mode: a.mode, path: a.path, gone: a.gone }; Object.assign(a, { mode: "walk", path: pa, gone: 0 }); const pb = this.way(b, gb, 5); Object.assign(a, was); if (!pb) continue; // the second one plans around the first
-      const talk: Talk = { a, b, there: 0, todo: [], t: 0, since: this.t }; this.talks.push(talk);
+      const talk: Talk = { a, b, there: 0, todo: [], t: 0, since: this.t, say: null }; this.talks.push(talk);
       for (const [w, path, o] of [[a, pa, 1], [b, pb, -1]] as const) this.go(w, path, () => { w.mode = "chat"; w.slip = false; w.path = null; w.face = o * 1.08; talk.since = this.t; if (++talk.there === 2) this.converse(talk); }); return true;
     }
     return false;
@@ -143,17 +179,17 @@ export class Roam {
   private converse(k: Talk) {
     const { a, b } = k; a.last = b.i; b.last = a.i; a.met++; b.met++; const hello = (w: Walker) => { w.act?.kill(); w.act = wave(w.pose, w.c); }, calm = (w: Walker) => { w.act?.kill(); w.act = settle(w.pose, w.c); };
     let t = 0.25; const at = (d: number, f: () => void) => k.todo.push({ t: t + d, f }); at(0, () => hello(a)); at(0.25, () => hello(b)); at(1.75, () => { calm(a); calm(b); }); t += 2;
-    const say = (w: Walker, o: Walker, secs = 2.7) => {
-      at(0, () => { const p = w.pose, R = restOf(w.c); w.act?.kill(); o.act?.kill(); const tl = gsap.timeline().to(p, { talk: 1, smile: 0.7, duration: 0.15 }, 0).to(p, { talk: 0, duration: 0.2 }, secs - 0.5);
+    const say = (w: Walker, o: Walker, text: string, secs = 2.7) => {
+      at(0, () => { k.say = { w, text }; const p = w.pose, R = restOf(w.c); w.act?.kill(); o.act?.kill(); const tl = gsap.timeline().to(p, { talk: 1, smile: 0.7, duration: 0.15 }, 0).to(p, { talk: 0, duration: 0.2 }, secs - 0.5);
         [0.1, 0.85, 1.6].forEach((d) => tl.to(p, { armRx: R.armRx - 0.42, elbRx: R.elbRx - 0.75, armRz: R.armRz - 0.3, headX: -0.05, duration: 0.32, ease: "sine.out" }, d).to(p, { armRx: R.armRx, elbRx: R.elbRx, armRz: R.armRz, headX: 0.02, duration: 0.36, ease: "sine.inOut" }, d + 0.34)); w.act = tl;
         o.act = gsap.timeline().to(o.pose, { smile: 0.6, duration: 0.3 }, 0).to(o.pose, { headX: 0.2, duration: 0.2, ease: "sine.inOut", yoyo: true, repeat: 3 }, 0.8).to(o.pose, { headX: 0.17, duration: 0.2, ease: "sine.inOut", yoyo: true, repeat: 1 }, 2); });
       t += secs + 0.25;
     };
-    say(a, b); say(b, a);
-    at(0, () => hello(a)); at(0.15, () => hello(b)); at(1.6, () => this.part(k));
+    const line = (w: Walker) => INTROS[AUDIENCES[w.i].id]; say(a, b, line(a)); say(b, a, line(b)); say(this.rnd() < 0.5 ? a : b, a, REPLIES[Math.floor(this.rnd() * REPLIES.length)]);
+    at(0, () => { k.say = null; hello(a); }); at(0.15, () => hello(b)); at(1.6, () => this.part(k));
   }
   /** Ends a conversation; the two walk away in different directions. */
-  private part(k: Talk) { if (!this.talks.includes(k)) return; this.talks = this.talks.filter((o) => o !== k); this.talkAt = Math.max(this.talkAt, this.t + 4 + this.rnd() * 4); for (const w of [k.a, k.b]) if (w.mode === "chat" || w.mode === "walk") { w.act?.kill(); w.act = settle(w.pose, w.c); this.stand(w, 0); w.face = w === k.a ? -0.5 : 0.5; w.away = w === k.a ? -1 : 1; } }
+  private part(k: Talk) { if (!this.talks.includes(k)) return; this.talks = this.talks.filter((o) => o !== k); this.talkAt = Math.max(this.talkAt, this.t + (this.f.show < 6 ? 15 : 4) + this.rnd() * 4); for (const w of [k.a, k.b]) if (w.mode === "chat" || w.mode === "walk") { w.act?.kill(); w.act = settle(w.pose, w.c); this.stand(w, 0); w.face = w === k.a ? -0.5 : 0.5; w.away = w === k.a ? -1 : 1; } }
 
   // ---------- what the visitor does ----------
   /** The pointer or the keyboard is on someone: they stop, turn, smile and wave. */
@@ -162,12 +198,12 @@ export class Roam {
     if (old?.mode === "held") { old.act?.kill(); old.act = settle(old.pose, old.c); const { path, then } = old; if (path) { old.mode = "walk"; old.path = path; old.then = then; } else this.stand(old, 0.8); }
     const w = this.walkers[i]; if (!w || w.mode === "off") return; const k = this.talks.find((o) => o.a === w || o.b === w); if (k) this.part(k); if (w.mode !== "walk") w.path = null; w.mode = "held"; w.act?.kill(); w.act = wave(w.pose, w.c);
   }
-  choose(i: number) { this.chosen = i; this.held = -1; for (const k of [...this.talks]) this.part(k); const w = this.walkers[i]; w.mode = "chosen"; w.path = null; w.face = 0; w.act?.kill(); }
+  choose(i: number) { this.chosen = i; this.held = -1; this.ask = null; for (const k of [...this.talks]) this.part(k); const w = this.walkers[i]; w.mode = "chosen"; w.path = null; w.face = 0; w.act?.kill(); }
   /** Everyone starts again, for "Change character". */
-  reset() { this.chosen = this.held = -1; this.talks = []; for (const w of this.walkers) { w.act?.kill(); gsap.killTweensOf(w.pose); Object.assign(w.pose, restOf(w.c)); w.mode = "off"; w.path = null; w.x = 99; w.v = 0; w.show = 0; w.grow = w.dim = 1; w.slip = false; w.last = -1; w.away = 0; w.been.fill(-60); } this.gather(); }
+  reset() { this.chosen = this.held = this.wants = -1; this.talks = []; this.ask = null; this.kept = false; for (const w of this.walkers) { w.act?.kill(); gsap.killTweensOf(w.pose); Object.assign(w.pose, restOf(w.c)); w.mode = "off"; w.path = null; w.x = 99; w.v = 0; w.show = 0; w.grow = w.dim = 1; w.slip = false; w.last = -1; w.away = 0; w.been.fill(-60); } this.gather(); }
   /** The ground has a new size: everyone keeps their part of it and walks on. After turning a phone, everyone gets a new place. */
   resize(f: Field) {
-    const o = this.f; this.f = f; if (this.chosen >= 0) return; for (const k of [...this.talks]) this.part(k); const turned = Math.abs(f.w / o.w - 1) > 0.12 || Math.abs(f.h / o.h - 1) > 0.18, to = turned ? this.spots(this.on().map((w) => w.i)) : null;
+    const o = this.f; this.f = f; this.ask = null; if (this.chosen >= 0) return; for (const w of this.on().slice(f.show)) { w.act?.kill(); w.mode = "off"; w.path = null; w.then = null; w.x = 99; w.seen = this.t; } this.swapAt = Math.min(this.swapAt, this.t + 2); for (const k of [...this.talks]) this.part(k); const turned = Math.abs(f.w / o.w - 1) > 0.12 || Math.abs(f.h / o.h - 1) > 0.18, to = turned ? this.spots(this.on().map((w) => w.i)) : null;
     for (const w of this.on()) { const e = this.edge(w.i), b = to?.get(w.i) ?? { x: Math.max(-e, Math.min(e, (w.x / o.x) * f.x)), z: f.z0 + Math.max(0, Math.min(1, (w.z - o.z0) / (o.z1 - o.z0))) * (f.z1 - f.z0) }; w.x = b.x; w.z = b.z; w.path = null; w.then = null; if (w.mode !== "held") { w.act?.kill(); w.act = settle(w.pose, w.c); this.stand(w, 0.2 + this.rnd() * 1.5); } }
   }
 
@@ -176,6 +212,7 @@ export class Roam {
     this.t += dt; this.thoughts = 0; const t = this.t;
     if (this.chosen < 0) {
       if (t > this.talkAt) { this.talkAt = t + 0.5; if (this.talks.length < this.f.talks && this.meet()) this.talkAt = t + 3 + this.rnd() * 3; }
+      this.asking(); this.swap();
       for (const k of [...this.talks]) if (k.there === 2) { k.t += dt; while (k.todo.length && k.todo[0].t <= k.t) k.todo.shift()!.f(); } else if (t - k.since > (k.there ? 6 : 20)) this.part(k);
     }
     for (const w of this.walkers) if (w.mode !== "off") this.step(w, dt);
@@ -187,13 +224,13 @@ export class Roam {
     if (stuck < 2 && then) return; if (then) { const k = this.talks.find((o) => o.a === w || o.b === w); if (k) this.part(k); else this.stand(w, 0); return; } if (stuck > 0.6) { this.thoughts--; w.idle = this.t - stuck; if (!this.wander(w) && stuck > 2) this.stand(w, 0); }
   }
   private step(w: Walker, dt: number) {
-    const t = this.t, act = this.active(), soft = 1 - Math.exp(-dt * 9); w.show = Math.min(1, w.show + dt * 3); w.grow += ((w.i === this.held ? 1.09 : 1) - w.grow) * soft; w.dim += ((act >= 0 && act !== w.i ? 0.5 : 1) - w.dim) * soft * 0.6; if (w.mode === "stand" && t > w.until && this.chosen < 0) { if (!this.wander(w)) w.until = t + 0.08 + this.rnd() * 0.08; }
+    const t = this.t, act = this.active(), soft = 1 - Math.exp(-dt * 9); w.show = Math.min(1, w.show + dt * 3); w.grow += ((w.i === this.held || w.mode === "ask" ? 1.09 : 1) - w.grow) * soft; w.dim += ((act >= 0 && act !== w.i ? 0.5 : 1) - w.dim) * soft * 0.6; if (w.mode === "stand" && t > w.until && this.chosen < 0) { if (!this.wander(w)) w.until = t + 0.08 + this.rnd() * 0.08; }
     let want = 0, turnTo = w.face;
     if (w.mode === "walk" && w.path) {
       if (t > w.check) this.mind(w); const p = w.path ?? new Path(w, w, w, w), left = p.len - w.gone; turnTo = p.dir(w.gone + 0.12); const off = Math.abs(near(w.yaw, turnTo)); want = w.speed * Math.max(0, Math.min(1, 1.45 - off * 1.4)) * Math.min(1, 0.18 + left / 0.55);
       const q = p.at(w.gone + Math.max(0.05, w.v * 0.35)); if (this.walkers.some((o) => { if (o === w || o.mode === "off") return false; const g = this.gap(q, o, w.i, o.i); return g < 1.01 && g < this.gap(w, o, w.i, o.i) - 1e-6; })) want = 0; // slow down instead of bumping into someone
       if (want) w.stuck = 0; else w.stuck += dt;
-    } else if (w.mode === "held" || w.mode === "chosen") turnTo = 0;
+    } else if (w.mode === "held" || w.mode === "ask" || w.mode === "chosen") turnTo = 0;
     w.v += Math.max(-dt * 3.2, Math.min(dt * 1.7, want - w.v)); if (w.mode !== "walk") w.v = Math.max(0, w.v - dt * 4);
     if (w.path && w.mode === "walk") {
       const p = w.path.at(w.gone + w.v * dt); if (this.walkers.some((o) => { if (o === w || o.mode === "off") return false; const g = this.gap(p, o, w.i, o.i); return g < 1 && g < this.gap(w, o, w.i, o.i); })) { w.v = 0; } else { w.gone += w.v * dt; w.x = p.x; w.z = p.z; } // the last word: nobody ever steps into anyone
@@ -203,6 +240,6 @@ export class Roam {
     const d = near(w.yaw, turnTo), r = Math.max(-TURN, Math.min(TURN, d * 7)) * dt; w.yaw += Math.abs(r) > Math.abs(d) ? d : r; const spin = Math.min(0.42, Math.abs(d) * 0.55), aim = Math.max(Math.min(1, w.v / 0.5), w.mode === "chosen" ? 0 : spin);
     const p = w.pose; p.walk += (aim - p.walk) * (1 - Math.exp(-dt * 12)); p.stride += ((w.v > 0.06 ? w.v / Math.max(0.2, Math.min(1, w.v / 0.5)) : spin * 1.6) * dt * Math.PI * 2) / STRIDE;
     // eyes and head: at the visitor, at the other person, or slowly around
-    const see = near(w.yaw, 0), calm = w.mode === "stand" ? Math.sin((t - w.gaze) * 1.5 + w.i) * 0.8 : 0, side = w.mode === "line" ? w.until * 0.95 : 0, toYou = w.mode === "held" || w.mode === "chosen" ? 1 : w.mode === "walk" && Math.abs(see) < 1.7 ? 0.55 : 0; w.look.current = { x: Math.max(-1, Math.min(1, see * 0.8 * toYou + calm + side)), y: w.mode === "chat" ? 0.08 : w.mode === "line" ? 0.1 : 0.42 };
+    const see = near(w.yaw, 0), calm = w.mode === "stand" ? Math.sin((t - w.gaze) * 1.5 + w.i) * 0.8 : 0, side = w.mode === "line" ? w.until * 0.95 : 0, toYou = w.mode === "held" || w.mode === "ask" || w.mode === "chosen" ? 1 : w.mode === "walk" && Math.abs(see) < 1.7 ? 0.55 : 0; w.look.current = { x: Math.max(-1, Math.min(1, see * 0.8 * toYou + calm + side)), y: w.mode === "chat" ? 0.08 : w.mode === "line" ? 0.1 : 0.42 };
   }
 }

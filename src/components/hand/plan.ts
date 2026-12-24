@@ -18,6 +18,9 @@ export const STICKERS: Sticker[] = [
   { word: "Support", x: 45.8, y: 87.5, w: 38, tilt: 3, box: [320, 104], look: "tint", size: 40, path: "M20 12Q160 38 300 12A8 8 0 0 1 309 20V68A10 10 0 0 1 301 77Q160 103 19 77A10 10 0 0 1 11 68V20A8 8 0 0 1 20 12Z", arc: "M12 61Q160 87 308 61" },
 ];
 
+/** What the hand says at every step. */
+export const SAYS = ["I'm all ears.", "One idea. Just one.", "Ooh, colours!", "Mind the wet code.", "I pressed everything.", "And we have lift-off!", "Still here. Call me."];
+
 /** Seconds: the hand comes up, then one stretch for every sticker, then the wave. `LAND` is how far into its stretch a sticker touches the hand. */
 export const UP = 0.8, EACH = 0.9, LAND = 0.52, WAVE = 1.6;
 /** The moment on the timeline that belongs to a stage: -1 nothing yet, 0 the open hand, 1 to 7 the stickers, 8 the wave. */

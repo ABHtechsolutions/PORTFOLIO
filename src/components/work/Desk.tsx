@@ -72,7 +72,7 @@ export function Desk() {
 
   return (
     <section ref={root} id="concepts" data-guide="work" className="desk" aria-labelledby="desk-title">
-      <div className="mx-auto flex max-w-[1180px] flex-wrap items-end justify-between gap-5"><h2 id="desk-title" className="text-[clamp(2.6rem,6.2vw,5.6rem)] font-extrabold leading-[0.98] tracking-[-0.055em] text-[#0E0E0E]" data-split>One business, one idea.</h2><p className="max-w-[330px] text-[17px] text-[#45443F]" data-reveal>Concept designs we made to show our thinking. They are not client work.</p></div>
+      <div className="mx-auto flex max-w-[1180px] flex-wrap items-end justify-between gap-5"><h2 id="desk-title" className="text-[clamp(2.1rem,5vw,4.8rem)] text-[#0E0E0E]" data-split>One business, one idea.</h2><p className="max-w-[330px] text-[17px] text-[#45443F]" data-reveal>Concept designs we made to show our thinking. They are not client work.</p></div>
       <div ref={pin} className="desk-pin" data-live={live ? "" : undefined}>
         <div className="desk-stage">
           <div className="desk-mini" aria-hidden><p className="desk-bar"><span>• • •</span></p><p className="desk-me">Work</p></div>

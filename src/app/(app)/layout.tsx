@@ -1,10 +1,8 @@
 import { LightNav } from "@/components/site/LightNav";
 import { SiteFooter } from "@/components/site/SiteFooter";
 import { SiteMotion } from "@/components/site/SiteMotion";
-import { HoverField } from "@/components/site/HoverField";
 import { Guide } from "@/components/guide/Guide";
 import { StageHost } from "@/components/stage/StageHost";
-
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -15,11 +13,9 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         <main id="main" className="flex-1">{children}</main>
         <SiteFooter />
         <SiteMotion />
-        <HoverField />
       </div>
       <Guide />
       <StageHost />
-      
     </>
   );
 }

@@ -12,6 +12,7 @@ import { useGfx } from "@/lib/gfx";
 import { prepare } from "@/components/people/sculptor";
 import { arriveQuickly, heroFine, linkStage, useStage } from "@/lib/stage";
 import { PeopleList } from "./PeopleList";
+import { ASK } from "@/data/chat";
 import { COS, fieldOf, FOUR, GAP, lineUp, PITCH, Roam, SIN, TALL } from "./roam";
 import type { Live, Shot } from "./StageCanvas";
 import { partsOf, Story } from "./story";
@@ -21,13 +22,22 @@ const SEEN = "abh-story-seen";
 type Props = { sheet: RefObject<HTMLDivElement | null>; told: boolean; onTold: () => void; onStep: (v: number) => void; onFail: () => void; onSkip: (f: (() => void) | null) => void; /** Everything has been handed over: this screen may be taken out of memory. */ onGone: () => void };
 type Phase = "story" | "people" | "going" | "gone";
 
+/** The question of whoever has stepped forward, and the lines of two conversations. Stage writes the words and moves them. */
+function Bubbles({ says, kept, onYes }: { says: RefObject<(HTMLDivElement | null)[]>; kept: (v: boolean) => void; onYes: () => void }) {
+  return (
+    <>
+      <div ref={(n) => { says.current[0] = n; }} data-on="false" className="stage-bubble stage-ask" onPointerEnter={() => kept(true)} onPointerLeave={() => kept(false)}><p /><span>{ASK}</span><button type="button" onFocus={() => kept(true)} onBlur={() => kept(false)} onClick={onYes}>Yes, that&apos;s me</button></div>
+      {[1, 2].map((k) => <div key={k} ref={(n) => { says.current[k] = n; }} data-on="false" aria-hidden className="stage-bubble"><p /></div>)}
+    </>
+  );
+}
 /** The people on their plain ground, and the jump of the chosen one into the hero. */
 export function Stage({ sheet, told, onTold, onStep, onFail, onSkip, onGone }: Props) {
   const env = useGfx()!, tier = env.tier, router = useRouter(), path = usePathname(), { guest } = useStage(), ground = useCallback(() => fieldOf(innerWidth, innerHeight), []);
   const [sim] = useState(() => new Roam(ground())), [shot] = useState<Shot>(() => ({ u: 100, e: PITCH, x: 0, z: 0, sx: 0, sy: 0, rest: 1 }));
   const [phase, setPhase] = useState<Phase>("story"), [awake, setAwake] = useState(told), [run, setRun] = useState(true), [list, setList] = useState(false);
   const canvas = useRef<HTMLDivElement>(null), ui = useRef<HTMLDivElement>(null), flood = useRef<HTMLDivElement>(null), all = useRef<HTMLButtonElement>(null), title = useRef<HTMLHeadingElement>(null), spots = useRef<(HTMLButtonElement | null)[]>([]);
-  const live = useRef<Live | null>(null), story = useRef<Story | null>(null), tl = useRef<gsap.core.Animation | null>(null), state = useRef<Phase>("story"), loaded = useRef(0), wish = useRef(-1), words = useRef<HTMLDivElement>(null), glow = useRef<HTMLDivElement>(null), sentence = useRef<HTMLParagraphElement>(null), shown = useRef(-2), later = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const live = useRef<Live | null>(null), story = useRef<Story | null>(null), tl = useRef<gsap.core.Animation | null>(null), state = useRef<Phase>("story"), loaded = useRef(0), wish = useRef(-1), words = useRef<HTMLDivElement>(null), glow = useRef<HTMLDivElement>(null), sentence = useRef<HTMLParagraphElement>(null), says = useRef<(HTMLDivElement | null)[]>([]), yes = useRef(-1), shown = useRef(-2), later = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const go = useCallback((p: Phase) => { state.current = p; setPhase(p); }, []);
   /** Where the camera stands for the line-up of the story, and for life on the ground. */
   const aim = useCallback((kind: "line" | "life"): Partial<Shot> => { const w = innerWidth, h = innerHeight, z = sim.f.home; if (kind === "line") { const l = lineUp(w, h); return { u: l.u, sx: w / 2, sy: l.feet, x: 0, z, e: PITCH }; } return { u: sim.f.u, sx: w / 2, sy: h / 2 + z * SIN * sim.f.u, x: 0, z, e: PITCH }; }, [sim]);
@@ -62,11 +72,20 @@ export function Stage({ sheet, told, onTold, onStep, onFail, onSkip, onGone }: P
       if (light) { if (a) light.style.setProperty("--c", a.accent); light.style.opacity = a ? "1" : "0"; }
     }
     if (light && act >= 0) { const o = sim.walkers[act], r = 1.35 * shot.u; light.style.width = `${(2 * r).toFixed(0)}px`; light.style.height = `${(2 * r * SIN).toFixed(0)}px`; light.style.transform = `translate(${(X(o.x) - r).toFixed(1)}px,${(Y(o.z) - r * SIN).toFixed(1)}px)`; }
+    if (sim.wants >= 0 && !sim.walkers[sim.wants].ready) live.current?.need(sim.wants);
+    // what they say: two conversations at most, and the one who has stepped forward. A line never leaves the screen and never lies over another one
+    const taken: { l: number; t: number; r: number; b: number }[] = [], hit = (q: { l: number; t: number; r: number; b: number }) => taken.some((k) => q.l < k.r && q.r > k.l && q.t < k.b && q.b > k.t), askingNow = sim.ask?.there ? sim.ask.w : null;
+    const talk = [askingNow && { w: askingNow, text: `${AUDIENCES[askingNow.i].id === "other" ? "Another business" : AUDIENCES[askingNow.i].label}` }, ...sim.talks.map((k) => k.say)];
+    for (let k = 0; k < 3; k++) {
+      const el = says.current[k], m = talk[k]; if (!el) continue; if (!m) { if (el.dataset.on !== "false") el.dataset.on = "false"; continue; } const p = el.querySelector("p")!; if (p.textContent !== m.text) { p.textContent = m.text; if (!k) yes.current = m.w.i; el.dataset.w = ""; }
+      if (!el.dataset.w) { el.dataset.w = String(el.offsetWidth); el.dataset.h = String(el.offsetHeight); } const bw = +el.dataset.w!, bh = +el.dataset.h!, x = X(m.w.x), l = Math.max(8, Math.min(f.w - bw - 8, x - bw / 2)), t = Math.max(60, Y(m.w.z) - tall * m.w.grow - bh - 12), q = { l, t, r: l + bw, b: t + bh }, see = String(!hit(q)); if (see === "true") taken.push(q);
+      if (el.dataset.on !== see) el.dataset.on = see; el.style.transform = `translate(${l.toFixed(1)}px,${t.toFixed(1)}px)`; el.style.setProperty("--tip", `${Math.max(16, Math.min(bw - 16, x - l)).toFixed(0)}px`);
+    }
     for (const o of sim.walkers) {
       const b = spots.current[o.i]; if (!b) continue; const on = o.mode !== "off"; if ((b.style.display === "none") === on) b.style.display = on ? "flex" : "none"; if (!on) continue;
       const x = X(o.x), y = Y(o.z), touch = Math.max(64, wide * 1.3, f.names[o.i]), name = b.firstChild as HTMLElement, z = String(Math.round(y)), half = f.names[o.i] / 2; if (b.style.zIndex !== z) b.style.zIndex = z;
       // a name rests while somebody passes in front of it
-      const hide = sim.walkers.some((q) => q !== o && q.mode !== "off" && q.z > o.z && Math.abs(X(q.x) - x) < half * 0.55 + wide * 0.22 && Y(q.z) - tall * 0.9 < y + f.label * 0.5) || sim.walkers.some((q) => q.i < o.i && q.mode !== "off" && Math.abs(X(q.x) - x) < half + f.names[q.i] / 2 && Math.abs(Y(q.z) - y) < f.label - 4), see = hide ? "0" : "1"; if (name.style.opacity !== see) name.style.opacity = see;
+      const hide = sim.walkers.some((q) => q !== o && q.mode !== "off" && q.z > o.z && Math.abs(X(q.x) - x) < half * 0.55 + wide * 0.22 && Y(q.z) - tall * 0.9 < y + f.label * 0.5) || sim.walkers.some((q) => q.i < o.i && q.mode !== "off" && Math.abs(X(q.x) - x) < half + f.names[q.i] / 2 && Math.abs(Y(q.z) - y) < f.label + 2), see = hide || hit({ l: x - half, r: x + half, t: y + 2, b: y + f.label }) ? "0" : "1"; if (name.style.opacity !== see) name.style.opacity = see;
       b.style.width = `${touch.toFixed(0)}px`; b.style.height = `${(tall + f.label + 12).toFixed(0)}px`; b.style.transform = `translate(${(x - touch / 2).toFixed(1)}px,${(y - tall - 8).toFixed(1)}px)`;
     }
     if (wish.current >= 0 && sim.walkers[wish.current].ready) { const i = wish.current; wish.current = -1; fly.current(i); }
@@ -112,6 +131,7 @@ export function Stage({ sheet, told, onTold, onStep, onFail, onSkip, onGone }: P
   };
   const keys = useRef(step); useEffect(() => { keys.current = step; });
   useEffect(() => { const f = (e: KeyboardEvent) => { if (state.current === "people" && e.key.startsWith("Arrow")) keys.current(e as unknown as React.KeyboardEvent); }; document.addEventListener("keydown", f); return () => { document.removeEventListener("keydown", f); clearTimeout(later.current); }; }, []);
+  const yesMe = useCallback(() => { if (yes.current >= 0) enter(yes.current); }, [enter]);
   const mouse = (e: React.PointerEvent) => e.pointerType === "mouse";
   return createPortal(
     <div role="dialog" aria-modal="true" aria-labelledby="stage-title" inert={phase === "gone"} className={`stage fixed inset-0 z-[80] overflow-hidden text-[#111111] ${phase === "gone" ? "pointer-events-none" : ""}`}>
@@ -129,6 +149,7 @@ export function Stage({ sheet, told, onTold, onStep, onFail, onSkip, onGone }: P
         ))}</div>
         <div className="stage-say"><p ref={sentence} aria-hidden><span data-art>I&apos;m a</span> <span className="stage-blank"><span data-word /></span></p><p>Pick the one most like you. Your website changes colour to match.</p></div>
         <button ref={all} type="button" aria-expanded={list} onClick={() => { setList((v) => !v); sim.hold(-1); }} className="absolute left-3 top-3 z-[3] min-h-11 rounded-full bg-[#111111] px-5 text-[15px] font-semibold text-white transition-colors hover:bg-[#3A3834]">{list ? "Close" : `See all ${AUDIENCES.length}`}</button>
+        {!list && <Bubbles says={says} kept={(v) => { sim.kept = v; }} onYes={yesMe} />}
         {list && <div className="absolute inset-0 z-[2] overflow-y-auto bg-[var(--ground)] px-4 pb-10 pt-[72px] sm:px-8"><PeopleList onPick={enter} /></div>}
       </div>
     </div>, document.body);

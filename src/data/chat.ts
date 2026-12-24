@@ -23,4 +23,4 @@ export const INTROS: Record<AudienceId, string> = {
   other: "My business is different. Can you help?",
 };
 export const REPLIES = ["ABH starts with your idea.", "They listen first, then design.", "Pick me and see your website."];
-export const ASK = "Which one are you?";
+export const ASK = "...Is that you?";
