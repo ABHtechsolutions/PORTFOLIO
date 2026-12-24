@@ -8,7 +8,7 @@ const blot = (g: CanvasRenderingContext2D, x: number, y: number, rx: number, ry:
 export function facePaint(freckles: number, seed = 3, size = 1) {
   return draw(1024, 1024, (g) => {
     const X = (x: number) => (x / 0.5 + 0.5) * 1024, Y = (y: number) => (0.5 - y / 0.6) * 1024, R = dice(seed); g.fillStyle = "#fff"; g.fillRect(0, 0, 1024, 1024);
-    for (const k of [-1, 1]) { blot(g, X(k * 0.112), Y(-0.078), 118, 92, "rgba(255,140,122,.27)"); blot(g, X(k * 0.12), Y(-0.07), 60, 46, "rgba(255,128,112,.08)"); blot(g, X(k * 0.09), Y(0.052), 130, 34, "rgba(214,120,92,.26)"); blot(g, X(k * 0.092), Y(-0.062), 110, 24, "rgba(206,120,96,.16)"); blot(g, X(k * 0.0105), Y(-0.0705), 11, 7, "rgba(120,45,32,.75)", 0.25); blot(g, X(k * 0.054), Y(-0.126), 16, 18, "rgba(190,95,75,.14)"); }
+    for (const k of [-1, 1]) { blot(g, X(k * 0.112), Y(-0.078), 118, 92, "rgba(255,140,122,.27)"); blot(g, X(k * 0.12), Y(-0.07), 60, 46, "rgba(255,128,112,.08)"); blot(g, X(k * 0.09), Y(0.052), 130, 34, "rgba(214,120,92,.26)"); blot(g, X(k * 0.092), Y(-0.062), 110, 24, "rgba(206,120,96,.16)"); blot(g, X(k * 0.0105), Y(-0.0705), 11, 7, "rgba(120,45,32,.75)", 0.25); g.save(); g.lineCap = "round"; g.strokeStyle = "rgba(150,78,58,.5)"; g.lineWidth = 5; g.filter = "blur(1.6px)"; g.beginPath(); for (let i = 0; i <= 14; i++) { const t = (i / 14 - 0.5) * 2; g.lineTo(X(k * 0.09 + t * 0.058), Y(0.067 - 0.02 * t * t)); } g.stroke(); g.restore(); blot(g, X(k * 0.054), Y(-0.126), 16, 18, "rgba(190,95,75,.14)"); }
     blot(g, X(0), Y(-0.05), 62, 46, "rgba(255,128,108,.28)"); blot(g, X(0), Y(-0.225), 90, 50, "rgba(255,130,105,.2)"); blot(g, X(0), Y(-0.166), 60, 14, "rgba(170,85,65,.22)"); blot(g, X(0), Y(0.2), 420, 70, "rgba(160,85,60,.18)");
     for (let i = 0; i < freckles; i++) { const k = i % 2 ? 1 : -1, x = k * (0.02 + R() * 0.12), y = -0.045 - R() * 0.05 + (Math.abs(x) - 0.07) * 0.12; blot(g, X(x), Y(y), 3 + R() * 3, 3 + R() * 2.6, `rgba(140,72,44,${(0.25 + R() * 0.3).toFixed(2)})`, 0.4); }
   }, true, size);
@@ -35,11 +35,14 @@ export type Look = { skin: string; freckles: number; iris: [string, string, stri
 let shared: { cloth: THREE.Texture; hair: THREE.Texture } | null = null; // every person wears the same weave, so it is drawn once and kept
 export function makePaint(l: Look, size = 1) {
   shared ??= { cloth: weave(), hair: strands() }; const face = facePaint(l.freckles, 3, size), iris = irisPaint(...l.iris, size), { cloth, hair } = shared, col = (c: string) => new THREE.Color(c);
-  const skin = new THREE.MeshPhysicalMaterial({ color: col(l.skin), map: face, vertexColors: true, roughness: 0.52, sheen: 0.35, sheenRoughness: 0.45, sheenColor: col("#ff9a78"), clearcoat: 0.08, clearcoatRoughness: 0.5 });
+  const skin = new THREE.MeshPhysicalMaterial({ color: col(l.skin), map: face, vertexColors: true, roughness: 0.52, sheen: 0.3, sheenRoughness: 0.45, sheenColor: col("#ff8a66"), clearcoat: 0.16, clearcoatRoughness: 0.42 });
   // light passes a little through skin: the shadow edge turns warm instead of grey
-  skin.onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace("#include <opaque_fragment>", "float edgeV = 1.0 - saturate(dot(normalize(vViewPosition), normal)); outgoingLight += diffuseColor.rgb * vec3(0.13, 0.04, 0.025) * (0.35 + 0.9 * edgeV * edgeV);\n#include <opaque_fragment>"); };
+  skin.onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace("#include <opaque_fragment>", "float edgeV = 1.0 - saturate(dot(normalize(vViewPosition), normal)); float lit = dot(reflectedLight.directDiffuse, vec3(0.34)) / max(0.08, dot(diffuseColor.rgb, vec3(0.34))), dusk = smoothstep(0.02, 0.22, lit) * (1.0 - smoothstep(0.22, 0.62, lit)), thin = clamp((vColor.r - vColor.g) * 3.2 - 0.35, 0.0, 1.0); outgoingLight += diffuseColor.rgb * (vec3(0.13, 0.035, 0.02) * (0.35 + 0.9 * edgeV * edgeV) + vec3(0.17, 0.03, 0.0) * dusk) + vec3(0.2, 0.035, 0.015) * thin * (0.4 + 0.6 * edgeV);\n#include <opaque_fragment>"); };
+  const fabric = new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.92, bumpMap: cloth, bumpScale: 0.55, sheen: 0.12, sheenRoughness: 0.7, sheenColor: col("#fff3e4"), side: THREE.DoubleSide });
+  // fuzz: the edges of soft cloth catch light in their own colour
+  fabric.onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace("#include <opaque_fragment>", "float fuzz = 1.0 - saturate(dot(normalize(vViewPosition), normal)); outgoingLight += (diffuseColor.rgb * 0.85 + 0.05) * fuzz * fuzz * fuzz * 0.42;\n#include <opaque_fragment>"); };
   return {
-    skin, cloth: new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.92, bumpMap: cloth, bumpScale: 0.55, sheen: 0.35, sheenRoughness: 0.7, sheenColor: col("#fff3e4"), side: THREE.DoubleSide }),
+    skin, cloth: fabric,
     hair: new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.5, bumpMap: hair, bumpScale: 1.1, sheen: 0.4, sheenRoughness: 0.4, sheenColor: col("#b97a4c") }),
     gloss: new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.38, clearcoat: 0.45, clearcoatRoughness: 0.25 }),
     eye: new THREE.MeshPhysicalMaterial({ map: iris, vertexColors: true, roughness: 0.28, clearcoat: 1, clearcoatRoughness: 0.02, envMapIntensity: 1.2 }),

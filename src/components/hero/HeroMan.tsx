@@ -23,7 +23,7 @@ export type Act = { bow: number; wave: number; away: number };
 /** Waist to the top of the head always fill the picture, so everybody is equally large. */
 function Frame({ id }: { id: AudienceId }) {
   const size = useThree((s) => s.size);
-  useFrame(({ camera }) => { const c = camera as THREE.OrthographicCamera, low = cutOf(id), high = crownOf(id) + 0.045, u = size.height / (high - low), x = size.width / u * (0.5 - BOX.mid); if (c.zoom !== u) { c.zoom = u; c.updateProjectionMatrix(); } c.position.set(x, (low + high) / 2, 12); c.rotation.set(0, 0, 0); }); return null;
+  useFrame(({ camera }) => { const c = camera as THREE.OrthographicCamera, low = cutOf(id), high = crownOf(id) + 0.055, u = size.height / (high - low), x = size.width / u * (0.5 - BOX.mid); if (c.zoom !== u) { c.zoom = u; c.updateProjectionMatrix(); } c.position.set(x, (low + high) / 2, 12); c.rotation.set(0, 0, 0); }); return null;
 }
 function Drawn({ tell }: { tell: () => void }) { const n = useRef(0); useFrame(() => { if (++n.current === 3) tell(); }); return null; }
 
@@ -39,9 +39,9 @@ export default function HeroMan({ id, pose, look, act, low, still, onReady }: { 
   }, [act, id, grip]);
   return (
     <div ref={box} aria-hidden className="absolute inset-0" style={{ opacity: seen ? 1 : 0 }} data-drawn={seen}>
-      <Canvas orthographic frameloop={on ? "always" : "never"} dpr={[1, low ? 1.5 : 2]} camera={{ near: 0.1, far: 40, zoom: 100, position: [0, 1.5, 12] }} gl={GL} style={{ pointerEvents: "none" }}>
+      <Canvas orthographic shadows={low ? false : "percentage"} frameloop={on ? "always" : "never"} dpr={[1, low ? 1.5 : 2]} camera={{ near: 0.1, far: 40, zoom: 100, position: [0, 1.5, 12] }} gl={GL} style={{ pointerEvents: "none" }}>
         <Frame id={id} />{ready && <Drawn tell={() => { setSeen(true); tell.current(); }} />}<Studio low={low} front rim />
-        <group ref={frame}><SoftCharacter config={config} pose={pose} q={{ seg: 48, low: true }} look={look} still={still} fine={heroFine(low)} carrier={false} after={after} onReady={() => setReady(true)} /></group>
+        <group ref={frame}><SoftCharacter config={config} pose={pose} q={{ seg: 48, low: true }} look={look} still={still} life="full" busy={() => act.bow > 0.02 || act.wave > 0.05 || act.away > 0.05} fine={heroFine(low)} carrier={false} after={after} onReady={() => setReady(true)} /></group>
         <group ref={held}>{ready && <Held config={config} />}</group>
       </Canvas>
     </div>

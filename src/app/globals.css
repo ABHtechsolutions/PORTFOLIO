@@ -338,7 +338,7 @@ html[data-gate] { overflow: hidden; }
 .duo-go { position: relative; z-index: 1; display: flex; justify-content: center; margin-top: 34px; } .duo-thread { position: absolute; left: 50%; bottom: -40px; width: 6px; height: 100px; margin-left: -3px; border-radius: 3px; background: var(--on-accent); transform: scaleY(0); transform-origin: 50% 0; }
 .crew { --tall: 340px; }
 @media (min-width: 900px) {
-  .crew { --tall: clamp(200px, 34.5svh, 470px); display: flex; flex-direction: column; justify-content: center; min-height: 100svh; padding: 70px clamp(28px, 4vw, 72px) 34px; } .crew-title { font-size: min(6.6vw, 10.8svh); }
+  .crew { --tall: clamp(200px, 38svh - 32px, 480px); display: flex; flex-direction: column; justify-content: center; min-height: 100svh; padding: 70px clamp(28px, 4vw, 72px) 34px; } .crew-title { font-size: min(6.6vw, 10.8svh); }
   .duos { grid-template-columns: repeat(3, 1fr); gap: 20px; width: 100%; max-width: 1420px; margin-top: 8px; } .duo, .duo-dip, .duo-lift { display: flex; flex-direction: column; flex: 1; } .duo-rise { flex: 1; } .duo-card { padding: clamp(22px, 2vw, 32px); } .duo-card b { font-size: clamp(22px, 1.9vw, 32px); } .duo-card span { font-size: clamp(17px, 1.3vw, 21px); }
   .duo-go { margin-top: 24px; } .duo-thread { height: 170px; }
 }

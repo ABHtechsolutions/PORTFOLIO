@@ -180,9 +180,9 @@ export class Roam {
     const { a, b } = k; a.last = b.i; b.last = a.i; a.met++; b.met++; const hello = (w: Walker) => { w.act?.kill(); w.act = wave(w.pose, w.c); }, calm = (w: Walker) => { w.act?.kill(); w.act = settle(w.pose, w.c); };
     let t = 0.25; const at = (d: number, f: () => void) => k.todo.push({ t: t + d, f }); at(0, () => hello(a)); at(0.25, () => hello(b)); at(1.75, () => { calm(a); calm(b); }); t += 2;
     const say = (w: Walker, o: Walker, text: string, secs = 2.7) => {
-      at(0, () => { k.say = { w, text }; const p = w.pose, R = restOf(w.c); w.act?.kill(); o.act?.kill(); const tl = gsap.timeline().to(p, { talk: 1, smile: 0.7, duration: 0.15 }, 0).to(p, { talk: 0, duration: 0.2 }, secs - 0.5);
+      at(0, () => { k.say = { w, text }; w.look.current.say = text; const p = w.pose, R = restOf(w.c); w.act?.kill(); o.act?.kill(); const tl = gsap.timeline().to(p, { talk: 1, smile: 0.7, duration: 0.15 }, 0).to(p, { talk: 0, duration: 0.2 }, secs - 0.5);
         [0.1, 0.85, 1.6].forEach((d) => tl.to(p, { armRx: R.armRx - 0.42, elbRx: R.elbRx - 0.75, armRz: R.armRz - 0.3, headX: -0.05, duration: 0.32, ease: "sine.out" }, d).to(p, { armRx: R.armRx, elbRx: R.elbRx, armRz: R.armRz, headX: 0.02, duration: 0.36, ease: "sine.inOut" }, d + 0.34)); w.act = tl;
-        o.act = gsap.timeline().to(o.pose, { smile: 0.6, duration: 0.3 }, 0).to(o.pose, { headX: 0.2, duration: 0.2, ease: "sine.inOut", yoyo: true, repeat: 3 }, 0.8).to(o.pose, { headX: 0.17, duration: 0.2, ease: "sine.inOut", yoyo: true, repeat: 1 }, 2); });
+        o.act = gsap.timeline().to(o.pose, { smile: 0.6, brow: 0.5, headZ: 0.08, duration: 0.4, ease: "sine.inOut" }, 0).to(o.pose, { headZ: -0.05, brow: 0.1, duration: 0.6, ease: "sine.inOut" }, 1.5).to(o.pose, { headX: 0.2, duration: 0.2, ease: "sine.inOut", yoyo: true, repeat: 3 }, 0.8).to(o.pose, { headX: 0.17, duration: 0.2, ease: "sine.inOut", yoyo: true, repeat: 1 }, 2); });
       t += secs + 0.25;
     };
     const line = (w: Walker) => INTROS[AUDIENCES[w.i].id]; say(a, b, line(a)); say(b, a, line(b)); say(this.rnd() < 0.5 ? a : b, a, REPLIES[Math.floor(this.rnd() * REPLIES.length)]);

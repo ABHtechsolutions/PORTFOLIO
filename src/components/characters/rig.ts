@@ -22,7 +22,7 @@ export function reach(side: 1 | -1, x: number, y: number, z: number): Partial<Po
 /** Story values, 0..1. */
 export const STORY0 = { bulb: 0, travel: 0, sketch: 0, fill: 0, glow: 0 };
 export type Story = typeof STORY0;
-export type Look = { x: number; y: number };
+export type Look = { x: number; y: number; /** what is being said, for the mouth */ say?: string };
 export type Quality = { seg: number; low: boolean };
 
 const TORSO: [number, number][] = [[0.001, 0], [0.24, 0], [0.345, 0.05], [0.385, 0.2], [0.362, 0.4], [0.29, 0.58], [0.19, 0.69], [0.1, 0.735], [0.001, 0.74]];

@@ -40,7 +40,7 @@ function Friend({ s, who, mood, still, tell }: { s: Slot; who: AudienceId; mood:
   }, [mood, s, still, turn]);
   return (
     <group ref={spot} position={[s.x, 0, s.z]} rotation={[0, s.turn, 0]}>
-      <SoftCharacter config={config} pose={pose} q={{ seg: 24, low: true }} look={look} still={still} offset={s.x} fine={0.3} before={before} after={after} onReady={tell} />
+      <SoftCharacter config={config} pose={pose} q={{ seg: 24, low: true }} look={look} still={still} offset={s.x} fine={0.4} before={before} after={after} onReady={tell} />
       {s.id === "chef" && <group position={[0, 0.8, 0.5]} scale={0.62}><Prop kind="plate" m={m} /></group>}
       {s.id === "student" && <group position={[0, 0.44, 0.44]} rotation={[0.12, 0, 0]} scale={0.72}><Prop kind="laptop" m={m} /></group>}
     </group>

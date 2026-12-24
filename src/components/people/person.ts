@@ -20,7 +20,7 @@ const REST: Record<Bone, [Bone | null, P3]> = {
   legL: ["hips", J.leg], shinL: ["legL", J.shin], footL: ["shinL", J.foot], toeL: ["footL", J.toe], legR: ["hips", mirror(J.leg)], shinR: ["legR", mirror(J.shin)], footR: ["shinR", mirror(J.foot)], toeR: ["footR", mirror(J.toe)], hem: ["hips", [0, 0.95, 0]], bag: ["spine", [-0.19, 1.1, 0]], carry: ["handL", GRIP],
 };
 
-export type Person = { root: THREE.Group; bone: Record<Bone, THREE.Bone>; rest: Record<Bone, THREE.Vector3>; mood: (smile: number, open: number) => void; gaze: (x: number, y: number) => void; triangles: number; dispose: () => void };
+export type Person = { root: THREE.Group; bone: Record<Bone, THREE.Bone>; rest: Record<Bone, THREE.Vector3>; mood: (smile: number, open: number, round?: number) => void; gaze: (x: number, y: number) => void; triangles: number; dispose: () => void };
 
 /** Builds one person: every surface is sculpted (here, or beforehand by the worker), joined into five meshes and hung on one skeleton. `fine` is 1 up close, less far away. */
 export function makePerson(spec: PersonSpec, fine = 1, shape: Shape = sculptPerson(spec, fine)): Person {
@@ -31,7 +31,7 @@ export function makePerson(spec: PersonSpec, fine = 1, shape: Shape = sculptPers
   const shine = [-1, 1].map((k) => { const g = new THREE.Group(), glow = new THREE.MeshBasicMaterial({ color: "#ffffff", toneMapped: false }); for (const [x, y, r] of [[0.021, 0.026, 0.0112], [-0.02, -0.022, 0.0052]]) { const m = new THREE.Mesh(new THREE.CircleGeometry(r, 20), glow), z = Math.sqrt((EYE.r * 1.012) ** 2 - x * x - y * y); m.position.set(x, y, z); m.lookAt(x * 2, y * 2, z * 2); g.add(m); } const h = REST.head[1]; g.position.set(k * EYE.x - h[0], HEAD[1] + EYE.y - h[1], HEAD[2] + EYE.z - h[2]); bone.head.add(g); return g; });
   const iris = paint.textures[1];
   return {
-    root, bone, rest, triangles, mood: (a, b) => { for (const m of meshes) if (m.morphTargetInfluences?.length) { m.morphTargetInfluences[0] = a; m.morphTargetInfluences[1] = b; } },
+    root, bone, rest, triangles, mood: (a, b, c = 0) => { for (const m of meshes) if (m.morphTargetInfluences?.length) { m.morphTargetInfluences[0] = a; m.morphTargetInfluences[1] = b; m.morphTargetInfluences[2] = c; } },
     gaze: (x, y) => { iris.offset.set(-x * 0.16, -y * 0.12); },
     dispose: () => { meshes.forEach((m) => m.geometry.dispose()); shine.forEach((g) => g.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) { m.geometry.dispose(); (m.material as THREE.Material).dispose(); } })); paint.textures.forEach((t) => t.dispose()); for (const k of ["skin", "cloth", "hair", "gloss", "eye"] as const) paint[k].dispose(); skeleton.dispose(); },
   };

@@ -7,14 +7,14 @@ const C = (c: string, k = 1) => new THREE.Color(c).multiplyScalar(k);
 
 /** Which bones move a point of the shirt, the trunk or the trousers. */
 export const trunk: Bind = ([x, y]) => { if (y < 0.88) { const k = 0.5 * step(0.88, 0.79, y), l = step(-0.08, 0.08, x); return [["hips", 1 - k], ["legL", k * l], ["legR", k * (1 - l)]]; } const a = step(0.86, 0.99, y), b = step(1.03, 1.2, y), c = step(1.4, 1.47, y); return [["hips", 1 - a], ["spine", a * (1 - b)], ["chest", b * (1 - c)], ["neck", c]]; };
-export const armBind = (k: number): Bind => { const S = k > 0 ? "L" : "R"; return ([x, y]) => { const e = step(J.fore[1] + 0.045, J.fore[1] - 0.045, y), h = step(J.hand[1] + 0.03, J.hand[1] - 0.012, y), s = step(0.105, 0.15, Math.abs(x)); return [["chest", (1 - s) * (1 - e)], [`arm${S}` as Bone, s * (1 - e)], [`fore${S}` as Bone, e * (1 - h)], [`hand${S}` as Bone, h]]; }; };
+export const armBind = (k: number): Bind => { const S = k > 0 ? "L" : "R"; return ([x, y]) => { const e = step(J.fore[1] + 0.07, J.fore[1] - 0.07, y), h = step(J.hand[1] + 0.03, J.hand[1] - 0.012, y), s = step(0.105, 0.15, Math.abs(x)); return [["chest", (1 - s) * (1 - e)], [`arm${S}` as Bone, s * (1 - e)], [`fore${S}` as Bone, e * (1 - h)], [`hand${S}` as Bone, h]]; }; };
 const legBind = (k: number): Bind => { const S = k > 0 ? "L" : "R"; return ([, y]) => { const t = step(0.93, 0.8, y), n = step(J.shin[1] + 0.055, J.shin[1] - 0.055, y), f = step(0.115, 0.07, y); return [["hips", 1 - t], [`leg${S}` as Bone, t * (1 - n)], [`shin${S}` as Bone, n * (1 - f)], [`foot${S}` as Bone, f]]; }; };
 const footBind = (k: number): Bind => { const S = k > 0 ? "L" : "R"; return ([, , z]) => { const t = step(0.1, 0.155, z); return [[`foot${S}` as Bone, 1 - t], [`toe${S}` as Bone, t]]; }; };
 /** Cloth folds: soft ridges that wander, sharper on top than in the valleys. */
 export const fold = (x: number) => { const s = Math.sin(x); return s > 0 ? s ** 1.6 : -0.55 * (-s) ** 0.8; };
 export const shade = (c: THREE.Color, push: number, k = 26) => c.clone().multiplyScalar(clamp(1 + push * k, 0.62, 1.12));
 
-export type Outfit = { shirt: string; stripe: string; apron: string; trim: string; trousers: string; shoe: string; sole: string; lace: string; sock: string; sleeve?: string; hoops?: string; long?: boolean };
+export type Outfit = { /** a pullover: no buttons, no collar, ribbed ends */ knit?: boolean;  shirt: string; stripe: string; apron: string; trim: string; trousers: string; shoe: string; sole: string; lace: string; sock: string; sleeve?: string; hoops?: string; long?: boolean };
 /** Widths and depths of the clothed trunk, used by everything worn on top of the shirt. `t` is the angle from the front, positive towards the person's left. */
 const TW: [number, number][] = [[0.6, 0.176], [0.79, 0.16], [0.92, 0.15], [1.02, 0.142], [1.17, 0.15], [1.3, 0.153], [1.355, 0.141], [1.4, 0.1], [1.43, 0.07]], TD: [number, number][] = [[0.6, 0.146], [0.79, 0.124], [0.92, 0.114], [1.02, 0.106], [1.17, 0.114], [1.3, 0.101], [1.366, 0.084], [1.43, 0.06]];
 export const onBody = (y: number, t: number, lift = 0): P3 => { const c = Math.sin(t), z = Math.cos(t), e = 0.86; return [Math.sign(c) * Math.abs(c) ** e * (curve(TW, y) + lift), y, Math.sign(z) * Math.abs(z) ** e * (curve(TD, y) + lift) - 0.006 + 0.004 * z]; };
@@ -22,7 +22,7 @@ export const onBody = (y: number, t: number, lift = 0): P3 => { const c = Math.s
 export const skirt: Bind = (p) => { if (p[1] > 0.92) return trunk(p); const k = step(0.92, 0.7, p[1]), l = step(-0.11, 0.11, p[0]); return [["hips", 1 - k], ["legL", k * 0.86 * l], ["legR", k * 0.86 * (1 - l)], ["hem", k * 0.14]]; };
 
 export function buildNeck(s: Sculpt) {
-  s.tube("skin", ([, y]) => { const a = step(1.4, 1.46, y), b = step(1.52, 1.6, y); return [["chest", 1 - a], ["neck", a * (1 - b)], ["head", b]]; }, [[0, 1.34, -0.014], [0, 1.43, -0.012], [0, 1.52, -0.004], [0, 1.64, 0.004]], s.n(40, 12), s.n(26, 8), (v, a) => ({ w: curve([[0, 0.085], [0.3, 0.053], [0.6, 0.045], [1, 0.05]], v), d: curve([[0, 0.066], [0.3, 0.052], [0.6, 0.046], [1, 0.053]], v), push: 0.0028 * bell(Math.sin(a) * -1 - 0.55, 0.3) * bell(v - 0.45, 0.3), c: new THREE.Color(1, 0.93, 0.9).multiplyScalar(mix(1, 0.86, v)) }), { side: () => new THREE.Vector3(1, 0, 0), open: true });
+  s.tube("skin", ([, y]) => { const a = step(1.4, 1.46, y), b = step(1.52, 1.6, y); return [["chest", 1 - a], ["neck", a * (1 - b)], ["head", b]]; }, [[0, 1.34, -0.014], [0, 1.43, -0.012], [0, 1.52, -0.004], [0, 1.64, 0.004]], s.n(40, 12), s.n(26, 8), (v, a) => ({ w: curve([[0, 0.1], [0.24, 0.066], [0.55, 0.053], [1, 0.058]], v), d: curve([[0, 0.068], [0.3, 0.056], [0.6, 0.052], [1, 0.058]], v), push: 0.0028 * bell(Math.sin(a) * -1 - 0.55, 0.3) * bell(v - 0.45, 0.3), c: new THREE.Color(1, 0.93, 0.9).multiplyScalar(mix(1, 0.86, v)) }), { side: () => new THREE.Vector3(1, 0, 0), open: true });
 }
 
 /** A hand with a palm, a thumb and four separate, slightly curled fingers. */
@@ -30,7 +30,7 @@ export function buildHand(s: Sculpt, k: number, curl = 0.42, nail?: THREE.Color)
   const B = on(k > 0 ? "handL" : "handR"), w = new THREE.Vector3(...J.hand).multiply(new THREE.Vector3(k, 1, 1)), warm = new THREE.Color(1, 0.9, 0.86);
   // local frame: y down the hand, x towards the front (thumb side), z out from the body
   const X = new THREE.Vector3(0, 0.06, 1).normalize(), D = new THREE.Vector3(k * 0.08, -1, 0.09).normalize(), Z = new THREE.Vector3().crossVectors(X, D).multiplyScalar(-k).normalize(), at = (x: number, y: number, z: number): P3 => { const p = w.clone().addScaledVector(X, x).addScaledVector(D, y).addScaledVector(Z, z); return [p.x, p.y, p.z]; };
-  s.tube("skin", B, [at(0, -0.02, 0), at(0, 0.012, 0.001), at(0.002, 0.045, 0.003), at(0.001, 0.078, 0.001), at(0, 0.092, -0.001)], s.n(26, 10), s.n(18, 7), (v) => ({ w: curve([[0, 0.0185], [0.3, 0.024], [0.62, 0.0335], [0.86, 0.033], [1, 0.024]], v), d: curve([[0, 0.0165], [0.4, 0.0165], [0.8, 0.0135], [1, 0.009]], v), c: new THREE.Color(1, 0.97, 0.95) }), { side: () => X.clone() });
+  s.tube("skin", B, [at(0, -0.009, 0), at(0, 0.012, 0.001), at(0.002, 0.045, 0.003), at(0.001, 0.078, 0.001), at(0, 0.092, -0.001)], s.n(26, 10), s.n(18, 7), (v) => ({ w: curve([[0, 0.0185], [0.3, 0.024], [0.62, 0.0335], [0.86, 0.033], [1, 0.024]], v), d: curve([[0, 0.0165], [0.4, 0.0165], [0.8, 0.0135], [1, 0.009]], v), c: new THREE.Color(1, 0.97, 0.95) }), { side: () => X.clone() });
   const L = [0.052, 0.06, 0.057, 0.044];
   for (let i = 0; i < 4; i++) {
     const x = 0.0245 - i * 0.0163, len = L[i], c = curl * (0.8 + i * 0.16), pts: P3[] = [at(x, 0.066, 0)], q = [x, 0.078, 0]; let a = 0.06; for (const part of [0.42, 0.32, 0.26]) { a += c * 0.62; q[1] += Math.cos(a) * len * part; q[2] -= Math.sin(a) * len * part; q[0] += (0.0245 - i * 0.0163) * 0.02; pts.push(at(q[0], q[1], q[2])); }
@@ -40,9 +40,10 @@ export function buildHand(s: Sculpt, k: number, curl = 0.42, nail?: THREE.Color)
   s.tube("skin", B, [at(0.016, 0.014, -0.002), at(0.036, 0.036, -0.008), at(0.043, 0.058, -0.014), at(0.041, 0.08, -0.02)], s.n(14, 7), s.n(20, 8), (v) => { const r = curve([[0, 0.012], [0.4, 0.0118], [0.75, 0.0098], [1, 0.0062]], v); return { w: r, d: r, c: new THREE.Color(1, 0.97, 0.95).lerp(warm, step(0.6, 1, v)) }; });
 }
 
-export function buildArm(s: Sculpt, k: number) {
+/** `covered`: under a long sleeve the arm is slimmer, so a bent wrist never shows through the cuff. */
+export function buildArm(s: Sculpt, k: number, covered = false) {
   const m = (p: P3): P3 => [p[0] * k, p[1], p[2]];
-  s.tube("skin", armBind(k), [m([0.182, 1.16, -0.012]), m(J.fore), m([0.21, 0.98, -0.004]), m(J.hand), m([0.223, 0.852, 0.013])], s.n(26, 10), s.n(30, 10), (v) => ({ w: curve([[0, 0.028], [0.28, 0.027], [0.5, 0.0275], [0.95, 0.0182], [1, 0.0182]], v), d: curve([[0, 0.028], [0.28, 0.0265], [0.5, 0.026], [0.95, 0.0165], [1, 0.0165]], v), c: new THREE.Color(1, 0.97, 0.95).lerp(new THREE.Color(1, 0.86, 0.8), bell(v - 0.24, 0.07) * 0.5) }), { side: () => new THREE.Vector3(0, 0, 1), open: true });
+  s.tube("skin", armBind(k), [m([0.182, 1.16, -0.012]), m(J.fore), m([0.21, 0.98, -0.004]), m(J.hand), m([0.223, 0.852, 0.013])], s.n(26, 10), s.n(30, 10), (v) => ({ w: curve(covered ? [[0, 0.02], [0.8, 0.014], [0.95, 0.0125], [1, 0.0125]] : [[0, 0.028], [0.28, 0.027], [0.5, 0.0275], [0.95, 0.0182], [1, 0.0182]], v), d: curve(covered ? [[0, 0.02], [0.8, 0.014], [0.95, 0.012], [1, 0.012]] : [[0, 0.028], [0.28, 0.0265], [0.5, 0.026], [0.95, 0.0165], [1, 0.0165]], v), c: new THREE.Color(1, 0.97, 0.95).lerp(new THREE.Color(1, 0.86, 0.8), bell(v - 0.24, 0.07) * 0.5) }), { side: () => new THREE.Vector3(0, 0, 1), open: true });
 }
 
 /** The oversized shirt: a loose trunk, wide sleeves rolled above the wrist, a collar, a button band, seams and a pocket. */
@@ -58,18 +59,21 @@ export function buildShirt(s: Sculpt, o: Outfit) {
   // hem, turned over
   s.grid("cloth", trunk, s.n(8, 5), s.n(150, 36), (u, v) => { const p = body(v, 0.004), a = u * Math.PI * 2, n = new THREE.Vector3(p[0], 0, p[2]).normalize(), r = 0.0036; return { p: [p[0] + n.x * Math.cos(a) * r, p[1] + Math.sin(a) * r * 2, p[2] + n.z * Math.cos(a) * r], c: base.clone().multiplyScalar(0.95), uv: [u, v * 20] }; });
   // button band down the front
+  if (!o.knit) {
   const F = (y: number, x: number, lift: number): P3 => { const v = (y - Y0) / (Y1 - Y0), a = Math.acos(clamp(x / (curve(W, v) + 0.001), -1, 1)), p = body(a / (Math.PI * 2), v, lift); return [x, p[1], p[2]]; };
   s.grid("cloth", trunk, s.n(12, 6), s.n(90, 24), (u, v) => { const y = mix(0.795, 1.405, v), t = u * 2 - 1, p = F(y, t * 0.0165, 0.0055 * (1 - Math.abs(t) ** 6)); return { p, c: base.clone().multiplyScalar(Math.abs(Math.abs(t) - 0.68) < 0.12 ? 0.86 : 1.02), uv: [u * 0.4, v * 6] }; }, { loop: false });
   for (let i = 0; i < 2; i++) { const p = F(1.375 - i * 0.052, 0, 0.0075); button(s, trunk, p, 0.0072, C("#f7f1e6")); }
+  }
   // sleeves
   for (const k of [-1, 1]) {
     const m = (p: P3): P3 => [p[0] * k, p[1], p[2]], B = armBind(k), path = [m([0.092, 1.352, -0.006]), m([0.142, 1.321, -0.006]), m([0.172, 1.22, -0.01]), m([0.196, 1.1, -0.013]), m([0.206, 1.005, -0.004])];
     s.tube("cloth", B, path, s.n(70, 18), s.n(80, 20), (v, a) => {
-      const w = curve([[0, 0.035], [0.16, 0.049], [0.45, 0.055], [0.75, 0.058], [0.93, 0.056], [1, 0.05]], v), elbow = bell(v - 0.72, 0.16), top = bell(v - 0.2, 0.12), low = step(0.8, 0.96, v), A = a * k;
-      const push = 0.0058 * elbow * fold(v * 58 + 2.1 * Math.sin(A + 0.6)) + 0.004 * top * fold(v * 46 - 3 * Math.cos(A)) + 0.0042 * low * fold(v * 95 + Math.sin(A * 2) * 1.4) + 0.0022 * fold(A * 3 + v * 9); return { w, d: w * 0.96, push, c: shade((hoop && (v * 6) % 1 < 0.42 ? hoop.clone() : arm.clone().lerp(stripe, o.sleeve ? 0 : line(a * 0.055) * 0.28)), push, 22) };
+      const w = curve([[0, 0.035], [0.16, 0.049], [0.45, 0.055], [0.75, 0.058], [o.long ? 0.86 : 0.93, 0.056], [1, o.long ? 0.034 : 0.05]], v), elbow = bell(v - 0.72, 0.16), top = bell(v - 0.2, 0.12), low = step(0.8, 0.96, v), A = a * k;
+      const push = 0.0072 * elbow * (0.6 + 0.4 * Math.sin(A + 0.5)) * fold(v * 46 + 3 * Math.sin(A + 0.6) + 0.7 * Math.sin(A * 2 + v * 11)) + 0.004 * top * fold(v * 46 - 3 * Math.cos(A)) + 0.0042 * low * fold(v * 95 + Math.sin(A * 2) * 1.4) + 0.0022 * fold(A * 3 + v * 9); return { w, d: w * 0.96, push, c: shade((hoop && (v * 6) % 1 < 0.42 ? hoop.clone() : arm.clone().lerp(stripe, o.sleeve ? 0 : line(a * 0.055) * 0.28)), push, 22) };
     }, { side: () => new THREE.Vector3(0, 0, 1), open: true, tile: [2.4, 3] });
     if (o.long) { // the sleeve goes on to the wrist, with a flat cuff
-      s.tube("cloth", B, [m([0.202, 1.05, -0.008]), m([0.21, 0.98, -0.004]), m([0.219, 0.9, 0.006]), m([0.2225, 0.866, 0.011])], s.n(44, 14), s.n(40, 12), (v, a) => { const w = curve([[0, 0.051], [0.4, 0.043], [0.75, 0.035], [0.8, 0.0315], [0.82, 0.0335], [1, 0.0325]], v), push = v < 0.78 ? 0.0036 * fold(v * 34 + Math.sin(a + 0.8) * 2) : 0; return { w, d: w * 0.95, push, c: shade(hoop && (v * 4) % 1 < 0.42 ? hoop : arm, push, 24).multiplyScalar(v > 0.8 ? 0.9 : 1) }; }, { side: () => new THREE.Vector3(0, 0, 1), open: true, tile: [2, 2] });
+      s.tube("cloth", B, [m([0.202, 1.05, -0.008]), m([0.21, 0.98, -0.004]), m([0.219, 0.9, 0.006]), m([0.2225, 0.866, 0.011])], s.n(44, 14), s.n(40, 12), (v, a) => { const w = curve([[0, 0.04], [0.15, 0.053], [0.45, 0.044], [0.75, 0.035], [0.8, 0.0315], [0.82, 0.0335], [1, 0.0325]], v), push = v < 0.78 ? 0.005 * (0.55 + 0.45 * Math.sin(a * k + 1.2)) * fold(v * 27 + Math.sin(a * k + 0.8) * 3.1 + Math.sin(a * 2 + v * 7) * 0.8) : 0; return { w, d: w * 0.95, push, c: shade(hoop && (v * 4) % 1 < 0.42 ? hoop : arm, push, 24).multiplyScalar(v > 0.8 ? 0.9 : 1) }; }, { side: () => new THREE.Vector3(0, 0, 1), open: true, tile: [2, 2] });
+      ribs(s, B, [m([0.2182, 0.905, 0.0052]), m([0.2222, 0.862, 0.0112])], 0.0345, 26, (hoop ?? arm).clone().multiplyScalar(0.93), () => new THREE.Vector3(0, 0, 1));
     } else {
     // rolled cuff: two turns
     for (const [at, r, t] of [[1.012, 0.0505, 0.0105], [0.993, 0.0515, 0.0115]] as const) { const c: P3 = [k * mix(0.206, 0.198, (at - 1) * 10), at, -0.004]; s.grid("cloth", B, s.n(12, 6), s.n(56, 16), (u, v) => { const a = u * Math.PI * 2, b = v * Math.PI * 2, rr = r + 0.0016 * Math.sin(b * 5 + at * 90) + Math.cos(a) * 0.0055; return { p: [c[0] + Math.cos(b) * rr, c[1] + Math.sin(a) * t + 0.003 * Math.sin(b * 2 + at * 50) + Math.cos(b) * k * 0.004, c[2] + Math.sin(b) * rr], c: arm.clone().multiplyScalar(0.97 + 0.05 * Math.sin(a)), uv: [u * 0.5, v * 3] }; }, { flip: false }); }
@@ -78,6 +82,7 @@ export function buildShirt(s: Sculpt, o: Outfit) {
     // the seam where the sleeve is sewn on
     seam(s, armBind(k), Array.from({ length: 13 }, (_, i): P3 => { const a = (i / 12) * Math.PI * 1.25 - 0.3; return [k * (0.128 + 0.004 * Math.cos(a)), 1.323 + Math.sin(a) * 0.049 - (i > 9 ? 0.01 : 0), -0.006 + Math.cos(a) * 0.054]; }), arm.clone().multiplyScalar(0.8));
   }
+  if (o.knit) return;
   // collar: a stand and two soft points
   s.grid("cloth", (p) => (p[1] > 1.43 ? [["chest", 0.7], ["neck", 0.3]] : [["chest", 1]]), s.n(120, 26), s.n(34, 10), (u, v) => {
     // the stand closes in front; the flap opens from there into two points. `t` runs down the stand's height, over a round fold and down the flap.
@@ -87,6 +92,10 @@ export function buildShirt(s: Sculpt, o: Outfit) {
   }, { loop: false, flip: true });
 }
 export function button(s: Sculpt, bind: Bind, p: P3, r: number, c: THREE.Color) { s.ball("gloss", bind, p, [r, r, r * 0.38], c, [0, 0, 0], 16, 10); for (const [x, y] of [[-1, 1], [1, 1], [-1, -1], [1, -1]]) s.ball("gloss", bind, [p[0] + x * r * 0.26, p[1] + y * r * 0.26, p[2] + r * 0.33], [r * 0.12, r * 0.12, r * 0.12], C("#7c6a55"), [0, 0, 0], 6, 5); }
+/** A ribbed end of a sleeve or jumper: a short soft roll with fine ridges all around. */
+export function ribs(s: Sculpt, bind: Bind, ends: [P3, P3], r: number, n: number, c: THREE.Color, side: () => THREE.Vector3, deep = 1) {
+  const fine = s.fine > 0.6, around = fine ? n * 6 : s.n(40, 12); s.tube("cloth", bind, [ends[0], [(ends[0][0] + ends[1][0]) / 2, (ends[0][1] + ends[1][1]) / 2, (ends[0][2] + ends[1][2]) / 2], ends[1]], around, s.n(14, 6), (v, a) => { const roll = Math.sqrt(clamp(1 - (v * 2 - 1) ** 4)), rib = fine ? Math.cos(a * n) : 0; const q = r * (0.86 + 0.14 * roll) * mix(1.02, 0.84, v); return { w: q, d: q * deep, push: 0.0011 * rib, c: c.clone().multiplyScalar(0.92 + 0.1 * rib * 0.8 + 0.06 * roll) }; }, { side, open: true, tile: [3, 1] });
+}
 /** A line of small stitches. */
 export function seam(s: Sculpt, bind: Bind, pts: P3[], c: THREE.Color, r = 0.0014) { s.tube("cloth", bind, pts, 5, s.n(pts.length * 6, 10), (v) => ({ w: r * (0.65 + 0.35 * Math.sign(Math.sin(v * pts.length * 16))), d: r, c })); }
 

@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import type { Person } from "./person";
+import type { Habit } from "./life";
 import { clamp, type Bone } from "./sculpt";
 
 type V3 = [number, number, number];
@@ -37,3 +38,21 @@ export function lay(p: Person, frame: THREE.Object3D, s: Body) {
 }
 /** A turn of the head to one side has to be taken off again before the next step of `Gait`, which eases it from where it was. */
 export class HeadTurn { private last = 0; before(p: Person) { p.bone.head.rotation.y -= this.last; this.last = 0; } after(p: Person, v: number) { p.bone.head.rotation.y += v; this.last = v; } }
+
+/** Where the free hand goes, measured from the head or from the chest, so it still fits when the head moves. The tips of the fingers are about 0.14 further along `dir`. */
+const HABITS: Record<Exclude<Habit, "prop">, { on: "head" | "chest"; hand: Hand; other?: Hand; stir: number }> = {
+  hair: { on: "head", hand: { to: [-0.228, 0.205, 0.095], dir: [0.12, 1, -0.12], palm: [1, 0, 0.1], pole: [-1, -0.35, 0.25] }, stir: 0.014 }, glasses: { on: "head", hand: { to: [-0.105, 0.105, 0.262], dir: [0.62, 0.8, -0.04], palm: [0.4, -0.2, -1], pole: [-1, -0.7, 0.1] }, stir: 0.004 },
+  chin: { on: "head", hand: { to: [-0.1, -0.05, 0.225], dir: [0.55, 0.85, -0.12], palm: [0.3, 0.1, -1], pole: [-0.7, -1, 0.1] }, stir: 0.003 }, watch: { on: "chest", hand: { to: [-0.055, 0.07, 0.29], dir: [1, 0.12, 0.05], palm: [0, -1, -0.35], pole: [-1, -0.7, 0] }, stir: 0.003 },
+  stretch: { on: "chest", hand: { to: [-0.25, 0.605, 0.02], dir: [-0.05, 1, -0.05], palm: [0.2, 0, 1], pole: [-1, 0, 0.3] }, stir: 0.012 }, fold: { on: "chest", hand: { to: [0.075, -0.05, 0.205], dir: [1, 0.12, -0.25], palm: [0, -0.1, -1], pole: [-1, -0.8, 0.2] }, other: { to: [-0.07, -0.005, 0.225], dir: [-1, 0.1, -0.25], palm: [0, -0.1, -1], pole: [1, -0.8, 0.2] }, stir: 0.002 },
+};
+const KEEP = [Q(), Q(), Q()];
+/** Lays a habit over whatever the arm was doing, `k` from 0 to 1. `both`: the other hand is free as well. */
+export function doHabit(p: Person, frame: THREE.Object3D, h: Habit, k: number, t: number, both: boolean) {
+  if (h === "prop") return; const { on, hand, other, stir } = HABITS[h], b = p.bone, w = clamp(Math.abs(k)); if (w < 0.002) return; frame.updateWorldMatrix(true, false); b[on].updateWorldMatrix(true, false); const at = frame.getWorldQuaternion(Q());
+  for (const [s, H] of [["R", hand], ["L", both ? other : undefined]] as const) { if (!H) continue; const bones = ARM[s].map((n) => b[n]); bones.forEach((x, i) => KEEP[i].copy(x.quaternion)); const M = b[on].matrixWorld, along = (v: V3) => new THREE.Vector3(...v).applyQuaternion(at).normalize();
+    const goal = new THREE.Vector3(H.to[0], H.to[1] + Math.sin(t * 5.2) * stir, H.to[2] + Math.cos(t * 4.1) * stir * 0.5).applyMatrix4(M); reach(b, ARM[s], goal, facing(s, along(H.dir), along(H.palm)), along(H.pole)); bones.forEach((x, i) => { const full = x.quaternion.clone(); x.quaternion.copy(KEEP[i]).slerp(full, w); }); }
+}
+/** Who wears a watch. */
+export const WATCH = ["startup", "doctor", "teacher", "trainer", "real-estate", "travel", "photographer", "events", "manufacturer", "it-company"];
+/** Which habits suit somebody. */
+export const habitsOf = (c: { id: string; hair: { style: string }; extras?: readonly string[]; prop: string }): Habit[] => { const x = c.extras ?? [], hat = ["chefHat", "hardHat", "beret", "sunHat", "cap", "headphones", "headset"].some((h) => x.includes(h)); return [...(WATCH.includes(c.id) ? ["watch" as const] : []), "stretch", "fold", "chin", "prop", ...(hat || c.hair.style === "crop" ? [] : ["hair" as const]), ...(x.includes("glasses") ? ["glasses" as const, "glasses" as const] : [])]; };

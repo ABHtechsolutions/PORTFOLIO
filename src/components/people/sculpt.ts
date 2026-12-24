@@ -17,10 +17,10 @@ export type Bind = (p: P3) => [Bone, number][];
 export const on = (b: Bone): Bind => () => [[b, 1]];
 export type Slot = "skin" | "cloth" | "hair" | "gloss" | "eye";
 /** One point of a sculpted surface: where it is, its colour, its place on the texture, and where it goes when smiling or speaking. */
-export type Vert = { p: P3; c?: THREE.Color; uv?: [number, number]; smile?: P3; open?: P3 };
+export type Vert = { p: P3; c?: THREE.Color; uv?: [number, number]; smile?: P3; open?: P3; round?: P3 };
 const WHITE = new THREE.Color(1, 1, 1), PLAIN: [number, number] = [0.01, 0.01];
 
-type Heap = { pos: number[]; nor: number[]; uv: number[]; col: number[]; si: number[]; sw: number[]; m1: number[]; m2: number[]; idx: number[] };
+type Heap = { pos: number[]; nor: number[]; uv: number[]; col: number[]; si: number[]; sw: number[]; m1: number[]; m2: number[]; m3: number[]; idx: number[] };
 /** Collects every surface of one person into a few meshes that share one skeleton. */
 export class Sculpt {
   private heaps = new Map<Slot, Heap>();
@@ -28,12 +28,12 @@ export class Sculpt {
   n(v: number, least = 5) { return Math.max(least, Math.round(v * this.fine)); }
   /** A surface from a grid of nu by nv points. `loop` closes it around u. */
   grid(slot: Slot, bind: Bind, nu: number, nv: number, at: (u: number, v: number) => Vert, { loop = true, flip = false }: { loop?: boolean; flip?: boolean } = {}) {
-    const h = this.heaps.get(slot) ?? { pos: [], nor: [], uv: [], col: [], si: [], sw: [], m1: [], m2: [], idx: [] }; this.heaps.set(slot, h);
+    const h = this.heaps.get(slot) ?? { pos: [], nor: [], uv: [], col: [], si: [], sw: [], m1: [], m2: [], m3: [], idx: [] }; this.heaps.set(slot, h);
     const first = h.pos.length / 3, W = nu + 1, pos: number[] = [], idx: number[] = [];
     for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) {
       const s = at(i / nu, j / nv), c = s.c ?? WHITE; pos.push(...s.p); h.col.push(c.r, c.g, c.b); h.uv.push(...(s.uv ?? PLAIN));
       const b = bind(s.p).filter((x) => x[1] > 0.001).sort((a, z) => z[1] - a[1]).slice(0, 4), sum = b.reduce((n, x) => n + x[1], 0); for (let k = 0; k < 4; k++) { h.si.push(b[k] ? BONES.indexOf(b[k][0]) : 0); h.sw.push(b[k] ? b[k][1] / sum : 0); }
-      const a = s.smile, o = s.open; h.m1.push(a ? a[0] - s.p[0] : 0, a ? a[1] - s.p[1] : 0, a ? a[2] - s.p[2] : 0); h.m2.push(o ? o[0] - s.p[0] : 0, o ? o[1] - s.p[1] : 0, o ? o[2] - s.p[2] : 0);
+      const a = s.smile, o = s.open, w = s.round; h.m3.push(w ? w[0] - s.p[0] : 0, w ? w[1] - s.p[1] : 0, w ? w[2] - s.p[2] : 0); h.m1.push(a ? a[0] - s.p[0] : 0, a ? a[1] - s.p[1] : 0, a ? a[2] - s.p[2] : 0); h.m2.push(o ? o[0] - s.p[0] : 0, o ? o[1] - s.p[1] : 0, o ? o[2] - s.p[2] : 0);
     }
     for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const a = j * W + i, b = a + 1, c = a + W, d = c + 1; if (flip) idx.push(a, c, b, b, c, d); else idx.push(a, b, c, b, d, c); }
     const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); const N = g.attributes.normal.array as Float32Array; g.dispose();
@@ -70,7 +70,7 @@ export class Sculpt {
     const out = new Map<Slot, THREE.BufferGeometry>();
     for (const [k, h] of this.heaps) {
       const g = new THREE.BufferGeometry(), f = (n: string, a: number[], s: number) => g.setAttribute(n, new THREE.Float32BufferAttribute(a, s)); f("position", h.pos, 3); f("normal", h.nor, 3); f("uv", h.uv, 2); f("color", h.col, 3); f("skinWeight", h.sw, 4); g.setAttribute("skinIndex", new THREE.Uint16BufferAttribute(h.si, 4)); g.setIndex(h.idx);
-      if (h.m1.some((v) => v)) { g.morphAttributes.position = [new THREE.Float32BufferAttribute(h.m1, 3), new THREE.Float32BufferAttribute(h.m2, 3)]; g.morphTargetsRelative = true; } out.set(k, g);
+      if (h.m1.some((v) => v)) { g.morphAttributes.position = [new THREE.Float32BufferAttribute(h.m1, 3), new THREE.Float32BufferAttribute(h.m2, 3), new THREE.Float32BufferAttribute(h.m3, 3)]; g.morphTargetsRelative = true; } out.set(k, g);
     } this.heaps.clear(); return out;
   }
 }
