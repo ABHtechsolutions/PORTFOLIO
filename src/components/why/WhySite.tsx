@@ -11,7 +11,7 @@ import { chooseAgain } from "@/lib/stage";
 export function WhySite({ initial }: { initial?: AudienceId }) {
   const who = useAudience(initial), id: AudienceId = who?.id ?? "other", w = WHY[id];
   return (
-    <section id="why-website" data-guide="why" className="why" aria-labelledby="why-title">
+    <section id="why-website" data-guide-off className="why" aria-labelledby="why-title">
       <div className="why-in">
         <h2 id="why-title" className="big">Why {w.who} {/s$/.test(w.who) && !/ss$/.test(w.who) ? "need" : "needs"} a website.</h2>
         <div className="why-cards">
