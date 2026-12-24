@@ -1,0 +1,68 @@
+/* ==========================================================================
+   VALT design tokens - the single place to change the brand.
+   Layer 1: official brand palette. Layer 2: semantic tokens. Components use layer 2 only.
+   ========================================================================== */
+:root {
+  /* Brand palette (do not add colours here) */
+  --brand-indigo: #202e86;   /* Royal Indigo */
+  --brand-sky: #b9dcff;      /* Sky Blue */
+  --brand-electric: #4169e1; /* Electric Blue */
+  --brand-ice: #edf5ff;      /* Ice Blue */
+  --brand-white: #ffffff;    /* Pure White */
+  --brand-midnight: #10183f; /* Midnight Navy */
+  --brand-grey: #e6e6e6;     /* Soft Grey */
+
+  /* Semantic: surfaces */
+  --surface-canvas: var(--brand-white);
+  --surface-page: var(--brand-ice);
+  --surface-card: var(--brand-white);
+  --surface-selected: var(--brand-sky);
+  --surface-brand: var(--brand-indigo);
+  --surface-dark: var(--brand-midnight);
+
+  /* Semantic: text */
+  --text-primary: var(--brand-midnight);
+  --text-muted: color-mix(in srgb, var(--brand-midnight) 68%, var(--brand-white));
+  --text-on-brand: var(--brand-white);
+  --text-on-brand-muted: color-mix(in srgb, var(--brand-white) 78%, var(--brand-indigo));
+
+  /* Semantic: actions & state */
+  --action-primary: var(--brand-indigo);
+  --action-primary-text: var(--brand-white);
+  --action-hover: var(--brand-electric);
+  --action-secondary: var(--brand-ice);
+  --focus-ring: var(--brand-electric);
+  --accent-decor: var(--brand-sky);
+
+  /* Semantic: borders */
+  --border-neutral: var(--brand-grey);
+
+  /* Blueprint drawing language */
+  --guide-color: var(--brand-midnight);
+  --guide-width: 1px;
+  --handle-color: var(--brand-electric);
+
+  /* Typography */
+  --font-heading: var(--font-manrope), system-ui, sans-serif;
+  --font-ui: var(--font-inter), system-ui, sans-serif;
+  --font-italic: var(--font-instrument), Georgia, serif;
+  --font-code: var(--font-jetbrains), ui-monospace, monospace;
+  --font-label: var(--font-code);
+
+  /* Spacing, radii, shadows */
+  --space-gutter: clamp(1.25rem, 4vw, 4rem);
+  --space-section: clamp(4rem, 9vw, 8rem);
+  --radius-sm: 12px;
+  --radius-md: 16px;
+  --radius-lg: 20px;
+  --radius-pill: 999px;
+  --border-thin: 1px solid var(--border-neutral);
+  --shadow-card: 0 1px 2px color-mix(in srgb, var(--brand-midnight) 6%, transparent);
+  --shadow-lift: 0 10px 30px -12px color-mix(in srgb, var(--brand-midnight) 22%, transparent);
+
+  /* Motion: one easing, three durations */
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --dur-fast: 180ms;
+  --dur-base: 400ms;
+  --dur-slow: 800ms;
+}
