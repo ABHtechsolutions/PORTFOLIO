@@ -32,13 +32,13 @@ Status: **done**, **partly** or **missing**. Work continues from the first item 
 | 5 Why you need a website | done | words for all 19 characters, prefilled WhatsApp message |
 | 6 Work | done | |
 | 7 Concept beats template device | done | every key, dial and switch tested by mouse, touch and keyboard; plain list without 3D or motion |
-| 8 Seven steps | partly | one drawn hand with stickers; the seven photos are not in public/hand; no speech bubbles |
-| 9 Footer | partly | boxes and plant appear before the people |
+| 8 Seven steps | partly | stickers, speech bubbles and "High five?" work; the gesture changes by itself once hand-1 to hand-7 are in public/hand, until then one drawn hand is shown |
+| 9 Footer | done | five people; a still picture of them on phones |
 
 ## D. Other pages
 | Item | Status | Note |
 | --- | --- | --- |
-| About, Services, Service detail, Work, Case study, Process, Contact, 404 | partly | content is there; headings do not use the extra-bold font; 404 has no title of its own |
+| About, Services, Service detail, Work, Case study, Process, Contact, 404 | done | placeholders in [BRACKETS] where facts are missing |
 | Guide on inner pages | done | |
 
 ## E. Speed, devices, access

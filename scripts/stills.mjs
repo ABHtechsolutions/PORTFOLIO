@@ -1,8 +1,7 @@
 // Photographs the 3D people for phones, reduced motion and devices without 3D:
 //   public/characters/desk/<id>.webp        the character at the desk in the hero
 //   public/characters/foot/five-<id>.webp   the group in the footer, with this character pointing at the button
-//   public/characters/foot/trio-<id>.webp   three of them, for phones
-// Run it while the site runs: node scripts/stills.mjs http://localhost:3001 [desk|five|trio] [id …]
+// Run it while the site runs: node scripts/stills.mjs http://localhost:3001 [desk|five] [id …]
 import { mkdirSync } from "node:fs";
 import { chromium } from "@playwright/test";
 import sharp from "sharp";
@@ -14,7 +13,7 @@ mkdirSync("public/characters/desk", { recursive: true }); mkdirSync("public/char
 const browser = await chromium.launch({ channel: "chrome", args: ["--use-gl=angle", "--ignore-gpu-blocklist"] });
 
 async function shoot(kind, id) {
-  const page = await browser.newPage({ viewport: { width: kind === "trio" ? 430 : 1440, height: 1000 }, deviceScaleFactor: kind === "trio" ? 2 : 1 });
+  const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
   await page.addInitScript((id) => { localStorage.setItem("abh-audience", id); localStorage.setItem("abh-story-seen", "1"); sessionStorage.setItem("abh-hero-seen", "1"); const mark = () => document.documentElement && (document.documentElement.dataset.shoot = ""); mark(); new MutationObserver(mark).observe(document, { childList: true }); }, id);
   await page.goto(`${base}${kind === "desk" ? `/for/${id}` : "/contact"}`);
   const box = kind === "desk" ? ".hero-art" : ".foot-art";
@@ -25,6 +24,6 @@ async function shoot(kind, id) {
   const file = kind === "desk" ? `desk/${id}` : `foot/${kind}-${id}`;
   await sharp(Buffer.from(url.split(",")[1], "base64")).webp({ quality: 82, alphaQuality: 90 }).toFile(`public/characters/${file}.webp`); await page.close();
 }
-const jobs = ["desk", "five", "trio"].filter((k) => !only || k === only).flatMap((k) => ids.map((id) => [k, id]));
+const jobs = ["desk", "five"].filter((k) => !only || k === only).flatMap((k) => ids.map((id) => [k, id]));
 await Promise.all([0, 1, 2].map(async () => { for (let j; (j = jobs.shift());) await shoot(...j).catch((e) => { console.error(j.join(" "), e.message.split("\n")[0]); process.exitCode = 1; }); }));
 await browser.close();

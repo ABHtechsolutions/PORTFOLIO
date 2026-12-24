@@ -21,7 +21,7 @@ export default function Services() {
               <p className="mt-5 border-l-2 border-[var(--accent)] pl-4 text-[#111111]"><span className="block h-tag">The problem it solves</span>{s.problem}</p>
               <Link href={`/services/${s.slug}`} className="tap mt-6 inline-block font-medium text-[var(--accent-text)] hover:underline">Read more →</Link>
             </div>
-            <div data-reveal>
+            <div data-reveal className="rounded-[28px] bg-white p-7 md:p-9">
               <p className="mb-4 h-tag">What is included</p>
               <ul className="space-y-3">{s.included.map((x) => <li key={x} className="flex gap-3 text-[#111111]"><Check />{x}</li>)}</ul>
             </div>

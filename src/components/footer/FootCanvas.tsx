@@ -13,11 +13,11 @@ import { Prop } from "@/components/characters/Wardrobe";
 import type { Person } from "@/components/people/person";
 import { HeadTurn, handMix, lay } from "@/components/people/pose";
 import type { AudienceId } from "@/data/audiences";
-import { MIDDLE, NARROW, SLOTS, TALL, WIDE, type Slot, type SlotId } from "./friends";
+import { SLOTS, TALL, WIDE, type Slot, type SlotId } from "./friends";
 
 /** What everybody is doing. `drop` lifts or pushes a person out of the picture before they arrive; `aim` is the button, seen from the shoulder. */
 export type Mood = { drop: Record<SlotId, number>; lift: number; wave: SlotId | ""; button: boolean; up: boolean; aim: { x: number; y: number } };
-type Props = { cast: AudienceId[]; mood: Mood; still: boolean; run: boolean; trio: boolean; onReady: () => void };
+type Props = { cast: AudienceId[]; mood: Mood; still: boolean; run: boolean; onReady: () => void };
 /** From the shoulder to the wrist, for this person. */
 const arm = (p: Person) => (p.bone.foreR.position.length() + p.bone.handR.position.length()) * p.bone.chest.getWorldScale(new THREE.Vector3()).x;
 const TILT = 0.1, SMILE: Partial<Pose> = { prop: 0, smile: 0.75, near: 1, awake: 1 };
@@ -63,18 +63,18 @@ function Things({ still }: { still: boolean }) {
     </>
   );
 }
-function Frame({ trio }: { trio: boolean }) {
+function Frame() {
   const size = useThree((s) => s.size);
-  useFrame(({ camera }) => { const c = camera as THREE.OrthographicCamera, u = size.width / (trio ? NARROW : WIDE); if (c.zoom !== u) { c.zoom = u; c.updateProjectionMatrix(); } const y = size.height / u / 2 - 0.1; c.position.set(trio ? MIDDLE : 0, y + Math.sin(TILT) * 12, Math.cos(TILT) * 12); c.rotation.set(-TILT, 0, 0); }); return null;
+  useFrame(({ camera }) => { const c = camera as THREE.OrthographicCamera, u = size.width / WIDE; if (c.zoom !== u) { c.zoom = u; c.updateProjectionMatrix(); } const y = size.height / u / 2 - 0.1; c.position.set(0, y + Math.sin(TILT) * 12, Math.cos(TILT) * 12); c.rotation.set(-TILT, 0, 0); }); return null;
 }
 function Drawn({ tell }: { tell: () => void }) { const n = useRef(0); useFrame(() => { if (++n.current === 4) tell(); }); return null; }
 
 /** Five of the site's own characters, sitting together like friends. */
-export default function FootCanvas({ cast, mood, still, run, trio, onReady }: Props) {
-  const list = SLOTS.map((s, i) => ({ s, who: cast[i] })).filter(({ s }) => !trio || ["shop", "point", "student"].includes(s.id)), [n, setN] = useState(0);
+export default function FootCanvas({ cast, mood, still, run, onReady }: Props) {
+  const list = SLOTS.map((s, i) => ({ s, who: cast[i] })), [n, setN] = useState(0);
   return (
     <Canvas orthographic frameloop={run ? "always" : "never"} dpr={sharp()} camera={{ near: 0.1, far: 40, zoom: 100 }} gl={GL} style={{ pointerEvents: "none" }} data-tall={TALL}>
-      <Frame trio={trio} /><Studio low /><Things still={still} />{list.map(({ s, who }) => <Friend key={`${s.id}${who}`} s={s} who={who} mood={mood} still={still} tell={() => setN((v) => v + 1)} />)}{n >= list.length && <Drawn tell={onReady} />}
+      <Frame /><Studio low /><Things still={still} />{list.map(({ s, who }) => <Friend key={`${s.id}${who}`} s={s} who={who} mood={mood} still={still} tell={() => setN((v) => v + 1)} />)}{n >= list.length && <Drawn tell={onReady} />}
     </Canvas>
   );
 }

@@ -25,9 +25,9 @@ export default async function ServiceDetail({ params }: PageProps<"/services/[sl
     <>
       <PageHero eyebrow={s.title} title={s.short} lead={s.problem} crumbs={[{ href: "/services", label: "Services" }]} />
       <Section>
-        <div className="grid gap-12 md:grid-cols-2 md:gap-20">
-          <div data-reveal><p className="mb-4 h-tag">Who it is for</p><ul className="space-y-3">{s.forWho.map((x) => <li key={x} className="flex gap-3"><Check />{x}</li>)}</ul></div>
-          <div data-reveal><p className="mb-4 h-tag">What is included</p><ul className="space-y-3">{s.included.map((x) => <li key={x} className="flex gap-3"><Check />{x}</li>)}</ul></div>
+        <div className="grid gap-4 md:grid-cols-2">
+          <div data-reveal className="rounded-[28px] bg-white p-7 md:p-9"><p className="mb-4 h-tag">Who it is for</p><ul className="space-y-3">{s.forWho.map((x) => <li key={x} className="flex gap-3"><Check />{x}</li>)}</ul></div>
+          <div data-reveal className="rounded-[28px] bg-white p-7 md:p-9"><p className="mb-4 h-tag">What is included</p><ul className="space-y-3">{s.included.map((x) => <li key={x} className="flex gap-3"><Check />{x}</li>)}</ul></div>
         </div>
       </Section>
       <Section tone="grey">

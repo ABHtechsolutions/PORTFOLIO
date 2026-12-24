@@ -1,9 +1,13 @@
+"use client";
+import { useEffect } from "react";
 import Link from "next/link";
 import { Button } from "./Button";
 import { LostFigure } from "./LostFigure";
 
 /** 404 content, shared by the root and the site's own not-found files. */
 export function LostPage() {
+  // Next puts the general title back once a missing page has loaded, so the page says its own name again
+  useEffect(() => { document.title = "Page not found | ABH Tech Solutions"; }, []);
   return (
     <div data-no-guide className="px-6 pb-20 pt-6 text-center">
       <LostFigure />

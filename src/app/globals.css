@@ -267,7 +267,7 @@ html[data-gate] { overflow: hidden; }
 /* ===== footer: a big invitation and five friends on one line ===== */
 .foot { position: relative; overflow: clip; padding: 96px 0 0; background: #FFFFFF; color: #111111; text-align: center; }
 .foot-title { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 .24em; padding: 0 16px; font-family: var(--font-wide); font-stretch: 118%; font-weight: 900; font-size: clamp(3.1rem, 8.4vw, 10.4rem); line-height: .95; text-wrap: balance; letter-spacing: -.05em; } .foot-title > span { overflow: hidden; margin: -.12em -.06em; padding: .12em .06em; } .foot-title > span > span { display: inline-block; }
-.foot-line { margin-top: 22px; padding: 0 20px; font-size: clamp(18px, 1.7vw, 26px); font-weight: 500; letter-spacing: -.015em; }
+.foot-line { text-wrap: balance; margin-top: 22px; padding: 0 20px; font-size: clamp(18px, 1.7vw, 26px); font-weight: 500; letter-spacing: -.015em; }
 .foot-go { position: relative; z-index: 3; display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 28px; padding: 0 18px; } 
 .foot-art { position: relative; aspect-ratio: 6.3 / 2.36; max-width: 1500px; margin: 26px auto 0; } .foot-still { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; object-position: 50% 100%; }
 .foot-man { position: absolute; z-index: 1; border-radius: 24px; cursor: pointer; }
@@ -277,7 +277,7 @@ html[data-gate] { overflow: hidden; }
 .foot-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 28px; max-width: 1500px; margin: 0 auto; padding: 26px 32px 18px; font-size: 16px; } .foot-name { font-weight: 700; } .foot-row ul { display: flex; flex-wrap: wrap; gap: 4px 22px; } .foot-row a, .foot-last button { display: inline-flex; align-items: center; min-height: 44px; } .foot-row a:hover, .foot-last button:hover { text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 2px; }
 .foot-last { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 24px; max-width: 1500px; margin: 0 auto; padding: 0 32px 22px; font-size: 14px; color: #4A4843; } .foot-last button { color: #111111; font-weight: 600; cursor: pointer; }
 @media (max-width: 699px) { /* three friends, larger */
-  .foot { padding-top: 72px; } .foot-title { font-size: 17.2vw; line-height: .92; } .foot-go > div { width: 100%; max-width: 420px; } .foot-go a { width: 100%; } .foot-art { aspect-ratio: 3.72 / 2.36; margin-top: 30px; }
+  .foot { padding-top: 72px; } .foot-title { font-size: 17.2vw; line-height: .92; } .foot-go > div { width: 100%; max-width: 420px; } .foot-go a { width: 100%; } .foot-art { margin-top: 48px; } .foot-man { border-radius: 12px; } .foot-says { padding: 8px 14px; font-size: 15px; translate: 0 -62%; }
   .foot-row { display: grid; justify-items: start; gap: 2px; padding: 22px 22px 10px; text-align: left; } .foot-row nav { width: 100%; } .foot-row ul { display: grid; grid-template-columns: 1fr 1fr; gap: 0 20px; margin: 8px 0; } .foot-row > span { padding: 8px 0; } .foot-last { padding: 0 22px 18px; }
 }
 @media (prefers-reduced-motion: reduce) { .foot-says { animation: none; } .foot-ground { transition: none; } }
@@ -422,7 +422,7 @@ html[data-gate] { overflow: hidden; }
 /* ===== one voice for every heading: extra bold and wide ===== */
 #main :is(h1, h2, .h-say):not(.heading):not(.hero-title):not(.crew-title), .stage :is(h1, h2) { font-family: var(--font-wide); font-stretch: 112%; font-weight: 900; line-height: 1; letter-spacing: -.045em; text-wrap: balance; }
 .big { font-size: clamp(2.1rem, 5.4vw, 5.4rem); } .h-mid { font-size: clamp(1.6rem, 2.7vw, 2.5rem) !important; } .h-say { font-size: clamp(1.5rem, 3.3vw, 3rem); } p.h-mid { font-family: var(--font-wide); font-stretch: 112%; font-weight: 900; line-height: 1.05; letter-spacing: -.045em; }
-.h-tag { font-size: 16px; font-weight: 700; letter-spacing: -.01em; color: #111111; } 
+.h-tag { font-size: 16px; font-weight: 700; letter-spacing: -.01em; color: #111111; }
 
 /* ===== why you need a website ===== */
 .why { padding: 120px 20px 96px; background: var(--paper); color: #111111; } .why-in { max-width: 1180px; margin: 0 auto; } .why .big { max-width: 15em; }
@@ -484,7 +484,7 @@ html[data-gate] { overflow: hidden; }
 /* ===== seven steps in one hand ===== */
 .hand { --rest: 64px; overflow: clip; --ink: var(--on-accent); --tint: color-mix(in srgb, var(--accent) 24%, #FFFFFF); position: relative; background: var(--accent); color: var(--ink); }
 .hand-stage { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 24px; min-height: 100svh; padding: calc(var(--bar) + 20px) clamp(16px, 2.6vw, 56px) 0 clamp(20px, 5vw, 96px); }
-.hand-text h2 { font-size: clamp(1.25rem, 2.1vw, 2.3rem); }
+.hand-text h2 { font-size: clamp(1.35rem, 2.9vw, 3rem); }
 .hand-step { padding-block: 9px; } .hand-no { font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; } .hand-step h3 { font-family: var(--font-wide); font-stretch: 125%; font-weight: 900; font-size: clamp(1.4rem, 2.2vw, 2.1rem); letter-spacing: -.035em; line-height: 1.05; text-transform: uppercase; } .hand-short { max-width: 460px; font-size: clamp(16px, 1.35vw, 21px); line-height: 1.42; } .hand-text ol { margin-top: 18px; }
 .hand-more { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 26px; padding-block: 14px 30px; } .hand-link { display: inline-flex; align-items: center; min-height: 44px; font-size: clamp(15px, 1.15vw, 18px); font-weight: 700; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 6px; } .hand-link:hover { text-decoration-thickness: 3px; }
 .hand-start { display: inline-flex; align-items: center; min-height: 48px; padding: 0 24px; border-radius: 99px; background: var(--ink); color: var(--accent); font-size: 17px; font-weight: 800; visibility: hidden; scale: .5; opacity: 0; transition: scale .4s cubic-bezier(.3,1.7,.5,1), opacity .2s, visibility 0s; } .hand-start[data-on="true"] { visibility: visible; scale: 1; opacity: 1; }
@@ -497,7 +497,8 @@ html[data-gate] { overflow: hidden; }
 .st-word { font-family: var(--font-wide); font-stretch: 118%; font-weight: 900; letter-spacing: -.02em; text-transform: uppercase; }
 .hand-lines { position: absolute; left: 45%; top: 60%; width: 92%; aspect-ratio: 1; margin: -46% 0 0 -46%; opacity: 0; pointer-events: none; overflow: visible; } .hand-lines line { stroke: var(--ink); stroke-width: 4; stroke-linecap: round; }
 .hand-say { position: absolute; right: 81%; top: 4.5%; padding: .5em .85em; border-radius: 1.1em 1.1em .2em 1.1em; background: #FFFFFF; color: #111111; font-size: clamp(14px, 1.5vw, 24px); font-weight: 800; white-space: nowrap; transform-origin: 100% 100%; display: none; pointer-events: none; }
-.hand-tip-in { display: none; } .hand[data-live] .hand-tip-in { display: block; position: absolute; right: 81%; top: 4.5%; pointer-events: none; } .hand-tip { display: block; width: max-content; max-width: 11em; padding: .5em .85em; border-radius: 1.1em 1.1em .2em 1.1em; background: #FFFFFF; color: #111111; font-size: clamp(14px, 1.5vw, 24px); font-weight: 800; line-height: 1.15; transform: scale(0); transform-origin: 100% 100%; } .hand-shot { opacity: 0; transition: opacity .3s; object-fit: contain; object-position: 50% 100%; height: 100% !important; } .hand-shot[data-on="true"] { opacity: 1; }
+.hand-tip-in { display: none; } @media (min-width: 900px) { .hand-tip { max-width: none; white-space: nowrap; } }
+.hand[data-live] .hand-tip-in { display: block; position: absolute; right: 81%; top: 4.5%; pointer-events: none; } .hand-tip { display: block; width: max-content; max-width: 11em; text-wrap: balance; padding: .5em .85em; border-radius: 1.1em 1.1em .2em 1.1em; background: #FFFFFF; color: #111111; font-size: clamp(14px, 1.5vw, 24px); font-weight: 800; line-height: 1.15; transform: scale(0); transform-origin: 100% 100%; } .hand-shot { opacity: 0; transition: opacity .3s; object-fit: contain; object-position: 50% 100%; height: 100% !important; } .hand-shot[data-on="true"] { opacity: 1; }
 .hand:not([data-live]) .hand-side { margin-bottom: 70px; } .hand[data-live] { box-sizing: content-box; padding-bottom: var(--rest); /* the torn edge below needs this strip, so it never covers a sticker */ height: calc(100svh + 8.8 * 46svh); } .hand[data-live] .hand-stage { position: sticky; top: 0; height: 100svh; min-height: 0; } .hand[data-live] .hand-say { display: block; }
 .hand[data-live] .hand-text { display: flex; flex-direction: column; justify-content: center; } .hand[data-live] .hand-text ol { display: grid; margin-top: clamp(16px, 5svh, 56px); } .hand[data-live] .hand-step { grid-area: 1 / 1; padding: 0; pointer-events: none; }
 .hand[data-live] [data-line] { display: block; } .hand[data-live] .hand-no, .hand[data-live] .hand-step h3, .hand[data-live] .hand-short { overflow: hidden; } .hand[data-live] .hand-no { font-size: clamp(15px, 1.3vw, 21px); } .hand[data-live] .hand-step h3 { padding-block: .06em; margin-block: .04em .14em; font-size: min(7.1vw, 19svh); line-height: .96; }

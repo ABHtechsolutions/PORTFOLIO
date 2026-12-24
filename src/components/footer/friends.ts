@@ -5,8 +5,6 @@ export type SlotId = "chef" | "shop" | "point" | "student" | "rest";
 /** A place in the group: where somebody is, which way they face, how they sit or stand, and what they say. Lengths are in units of the 3D world: a standing person is about two high. */
 export type Slot = { id: SlotId; who: AudienceId; line: string; x: number; z: number; turn: number; body: Body; wave: { side: "L" | "R"; hand: Hand }; look: [number, number]; /** Turn of the head on top of the look. */ head?: number; /** The part of the picture that reacts, in percent: left, top, width, height. */ area: [number, number, number, number] };
 export const WIDE = 6.3, TALL = 2.36;
-/** The picture for phones shows three of them: how wide it is, and where its middle is. */
-export const NARROW = 3.72, MIDDLE = -0.09;
 
 export const SLOTS: Slot[] = [
   { id: "chef", who: "restaurant", line: "Hungry for a website?", x: -2.36, z: 0.1, turn: 0.72, look: [-0.35, 0.05], area: [2, 26, 24, 72], wave: { side: "R", hand: { to: [-0.42, 1.0, 0.12], dir: [-0.1, 1, 0], palm: [-0.3, 0, 1], pole: [-0.8, -1, 0] } },
@@ -22,5 +20,3 @@ export const SLOTS: Slot[] = [
 ];
 /** The visitor's own character points at the button. Whoever normally sits where they come from swaps places with the founder. */
 export const castFor = (id: AudienceId | undefined): AudienceId[] => SLOTS.map((s) => (s.id === "point" ? id ?? "startup" : s.who === id ? "startup" : s.who));
-/** On phones three of them are enough. */
-export const TRIO: SlotId[] = ["shop", "point", "student"];

@@ -10,9 +10,9 @@ export function SectionHeading({ eyebrow, children, lead, align = "left", as: Ta
   );
 }
 /** Wrapper for one screen: thin divider on top, generous padding, 1180px content. */
-export function Section({ children, id, tone = "white", className = "", guide }: { guide?: string; children: React.ReactNode; id?: string; tone?: "white" | "grey"; className?: string }) {
+export function Section({ children, id, tone = "white", className = "", guide }: { guide?: string; children: React.ReactNode; id?: string; tone?: "white" | "grey" | "accent"; className?: string }) {
   return (
-    <section data-guide={guide} id={id} className={`border-t border-[var(--rule)] px-5 py-[72px] md:px-10 md:py-[104px] ${tone === "grey" ? "bg-[var(--paper-2)]" : "bg-[var(--paper)]"} ${className}`}>
+    <section data-guide={guide} id={id} className={`border-t border-[var(--rule)] px-5 py-[72px] md:px-10 md:py-[104px] ${tone === "grey" ? "bg-[var(--paper-2)]" : tone === "accent" ? "bg-[var(--accent)] text-[var(--on-accent)]" : "bg-[var(--paper)]"} ${className}`}>
       <div className="mx-auto max-w-[1180px]">{children}</div>
     </section>
   );
