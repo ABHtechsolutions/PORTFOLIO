@@ -1,0 +1,60 @@
+# ABH Tech Solutions LLP website: progress
+
+State of every item of the master brief, checked in the browser on the production build (`npm run build`, `npx next start -p 3001`).
+Status: **done**, **partly** or **missing**. Work continues from the first item that is not done.
+
+## Remove if still present
+| Item | Status | Note |
+| --- | --- | --- |
+| City, "Enter my website", ribbon, black bar, flat hero, blurred TEMPLATE, logo slider, name box, peeking character, replay button | done | none left in the code |
+| Cursor dot | partly | still on every page |
+| Dotted glow behind the cursor | partly | still on every page |
+
+## A. Opening
+| Item | Status | Note |
+| --- | --- | --- |
+| 1 Loader "It starts with a dot" | done | |
+| 2 WHO ARE YOU? | partly | all 19 roam at once; brief asks for 8 to 10 (4 on phones), and for "Is that you?" every 5 seconds |
+| 3 Colour floods the screen and clears to the hero | done | checked with the fashion designer |
+
+## B. Navigation
+| Item | Status | Note |
+| --- | --- | --- |
+| "Pull the light" | done | |
+
+## C. Home page
+| Item | Status | Note |
+| --- | --- | --- |
+| 1 Hero | done | checked with 19 characters at the desk |
+| 2 About | done | three people from public/about-team.png |
+| 3 Idea, Concept, Design, Launch | done | |
+| 4 Services | done | |
+| 5 Why you need a website | missing | |
+| 6 Work | done | |
+| 7 Concept beats template device | missing | only a table |
+| 8 Seven steps | partly | one drawn hand with stickers; the seven photos are not in public/hand; no speech bubbles |
+| 9 Footer | partly | boxes and plant appear before the people |
+
+## D. Other pages
+| Item | Status | Note |
+| --- | --- | --- |
+| About, Services, Service detail, Work, Case study, Process, Contact, 404 | partly | content is there; headings do not use the extra-bold font; 404 has no title of its own |
+| Guide on inner pages | done | |
+
+## E. Speed, devices, access
+| Item | Status | Note |
+| --- | --- | --- |
+| One shared 3D canvas, opening removed from memory | done | one graphics context after choosing |
+| Speed measured after the changes | missing | needs the laptop on power: Chrome limits itself to 30 frames on a low battery |
+
+## F. Final check
+| Item | Status | Note |
+| --- | --- | --- |
+| All pages at 360, 768, 1440, 1920 with several characters | missing | |
+
+## Speed
+Before (production, 1440 x 900): characters on screen after 3.7 s, 60 fps, 4 to 7 canvases, 32 MB memory. Phone size with a 4 times slower processor: 4.7 s, 58 to 59 fps.
+
+## Placeholders and files the owner must supply
+- `public/hand/hand-1` to `hand-7`: seven photos of the hand
+- Email address, postal address, founding story, team names and roles
