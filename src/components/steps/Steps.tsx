@@ -1,94 +1,99 @@
 "use client";
-import dynamic from "next/dynamic";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import gsap from "gsap";
+import { DrawSVGPlugin } from "gsap/DrawSVGPlugin";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { getCharacter } from "@/components/characters/config";
-import { Guard, useOnScreen } from "@/components/characters/Figure";
-import { Button } from "@/components/site/Button";
+import { useOnScreen } from "@/components/characters/Figure";
 import { STEPS } from "@/data/steps";
-import { useAudience } from "@/lib/audience";
-import { useGfx } from "@/lib/gfx";
-import type { Painter } from "./StepsCanvas";
-import { TOTAL, viewAt, viewOf } from "./timeline";
+import { jumpTo } from "@/lib/scroll";
+import { after, REST, stateAt, TURNS } from "./pile";
+import { Sheet } from "./Sheet";
 
-const StepsCanvas = dynamic(() => import("./StepsCanvas"), { ssr: false });
-const DARK = ["#26242E", "#22262E", "#2A2429", "#212923"] as const, TITLE = ["One idea.", "Four steps.", "Your website."];
-/** Large enough to hold the whole stage still while the page scrolls. The same rule stands in globals.css. */
-const PIN = "(min-width: 700px) and (min-height: 600px)";
+const MOVES = "(prefers-reduced-motion: no-preference) and (min-height: 520px)", WIDE = "(min-width: 900px)";
+/** One sheet: how far it lies on the pile, in the row and forward (0 to 1), and how far a finger has pulled it sideways. */
+type Lay = { put: number; row: number; near: number; pull: number };
 
 /**
- * Third section of the home page: one idea becomes a website in four steps.
- * Without 3D, or with reduced motion, it is a still page with every card lit. Otherwise the scroll position drives everything.
+ * Third section of the home page: the same restaurant page on four sheets, laid on top of each other while the page scrolls, then side by side.
+ * Without script, with reduced motion or on a very low screen it is the finished row, still.
  */
-export function Steps() {
-  const box = useRef<HTMLElement>(null), stage = useRef<HTMLDivElement>(null), painter = useRef<Painter | null>(null), { on, seen } = useOnScreen(box, "400px"), who = useAudience(), env = useGfx();
-  const [ready, setReady] = useState(false), [failed, setFailed] = useState(false), c = who ? getCharacter(who.id) : null, accent = who?.accent ?? "#2F55E8", tone = useRef(accent), live = !!env?.gl && !env.still && !failed;
-  useEffect(() => { tone.current = accent; }, [accent]);
-  useEffect(() => { if (!on) return; const el = document.documentElement; el.dataset.steps = ""; return () => { delete el.dataset.steps; }; }, [on]); // this section has its own walking character
-  const onReady = useCallback((p: Painter) => { painter.current = p; setReady(true); }, []);
+export function Steps({ pictures }: { pictures: (string | null)[] }) {
+  const box = useRef<HTMLElement>(null), pick = useRef<(n: number, keys?: boolean) => void>(() => {}), { on } = useOnScreen(box, "0px");
+  const [live, setLive] = useState(false), [told, setTold] = useState(0), [row, setRow] = useState(false), [front, setFront] = useState<number | null>(null);
+  useEffect(() => { const m = matchMedia(MOVES), f = () => setLive(m.matches), id = requestAnimationFrame(f); m.addEventListener("change", f); return () => { cancelAnimationFrame(id); m.removeEventListener("change", f); }; }, []);
+  useEffect(() => { if (!on) return; const el = document.documentElement; el.dataset.steps = ""; return () => { delete el.dataset.steps; }; }, [on]); // the walking guide leaves this section alone
 
   useEffect(() => {
-    const el = box.current, st = stage.current; if (!live || !el || !st) return; gsap.registerPlugin(ScrollTrigger);
-    const one = <T extends HTMLElement>(q: string) => st.querySelector<T>(q)!, many = (q: string) => [...st.querySelectorAll<HTMLElement>(q)], mq = matchMedia(PIN), night = one(".steps-night"), intro = one(".steps-light"), text = one("[data-intro]"), list = one(".steps-cards"), cards = many(".step-card"), dots = many(".steps-line b"), fill = one(".steps-line i"), go = one("[data-go]"), foot = one(".steps-walk"), words = many("[data-rise]"), root = document.documentElement;
-    let goal = 0, s = 0, first = true, popped = 0, tilt = { x: 0, y: 0 }, aim = { x: 0, y: 0 }, slow = 0, frames = 0, spent = 0, drops = 0; const was = new Map<string, string>();
-    const css = (n: HTMLElement, k: string, name: string, v: string) => { const id = k + name; if (was.get(id) === v) return; was.set(id, v); n.style.setProperty(name, v); }, num = (v: number) => v.toFixed(3);
-    const track = ScrollTrigger.create({ trigger: el, start: "top top", end: "bottom bottom", onUpdate: (t) => { goal = t.progress * TOTAL; }, onRefresh: (t) => { goal = t.progress * TOTAL; } });
-    const hidden = el.getBoundingClientRect().top > innerHeight * 0.6; if (hidden) gsap.set(words, { yPercent: 118 }); else popped = -9;
-    const frame = (time: number, ms: number) => {
-      const pin = mq.matches, dt = Math.min(0.05, ms / 1000), rect = el.getBoundingClientRect(), vh = innerHeight;
-      if (!popped && rect.top < vh * 0.55) { popped = time; gsap.to(words, { yPercent: 0, duration: 0.85, ease: "power3.out", stagger: 0.08 }); }
-      s = first ? goal : s + (goal - s) * (1 - Math.exp(-dt / 0.085)); first = false; tilt = { x: tilt.x + (aim.x - tilt.x) * 0.08, y: tilt.y + (aim.y - tilt.y) * 0.08 };
-      const at = (n: HTMLElement) => { const r = n.getBoundingClientRect(); return { top: r.top, height: r.height }; }, v = pin ? viewAt(s) : viewOf(vh, at(intro), cards.map(at), at(foot));
-      css(night, "n", "opacity", num(v.night)); css(text, "x", "opacity", num(1 - v.away)); css(text, "x", "transform", pin ? `translateY(${(-70 * v.away).toFixed(1)}px)` : "none"); css(list, "l", "opacity", num(v.cards)); css(list, "l", "transform", v.cards < 1 ? `translateY(${((1 - v.cards) * 70).toFixed(1)}px)` : "none"); css(foot, "f", "opacity", num(v.cards));
-      cards.forEach((n, i) => { css(n, `c${i}`, "--f", num(v.focus[i])); css(n, `c${i}`, "--g", num(v.focus[i] * (1 - v.all))); css(n, `c${i}`, "--link", num(v.fly[i + 1] ?? 0)); const lit = String(v.focus[i] > 0.5); if (n.dataset.on !== lit) { n.dataset.on = lit; if (lit === "true" && !v.all) n.setAttribute("aria-current", "step"); else n.removeAttribute("aria-current"); } });
-      css(fill, "i", "transform", `scaleX(${num(Math.max(0, 0.125 * Math.min(1, v.walk + 1) + 0.25 * Math.max(0, v.walk)) + 0.125 * v.go)})`); dots.forEach((n, i) => { const lit = String(v.walk > i - 0.12); if (n.dataset.on !== lit) n.dataset.on = lit; }); css(go, "g", "opacity", num(v.go)); css(go, "g", "transform", `translateY(${((1 - v.go) * 14).toFixed(1)}px)`); css(go, "g", "pointer-events", v.go > 0.5 ? "auto" : "none");
-      const dim = v.night > 0.5 && rect.top < vh * 0.5; if ((root.dataset.night !== undefined) !== dim) { if (dim) root.dataset.night = ""; else delete root.dataset.night; }
-      const p = painter.current; if (!p) return; p.draw({ view: v, t: time, dt, pop: popped ? time - popped : 0, tilt, accent: tone.current, pin });
-      frames++; spent += ms; if (frames === 50) { slow = spent / 50; frames = spent = 0; if (slow > 23 && slow < 200 && drops < 3) { drops++; p.slower(); } } // a slow computer draws fewer pixels
+    const el = box.current; if (!live || !el) return; gsap.registerPlugin(ScrollTrigger, DrawSVGPlugin);
+    const all = <T extends Element>(q: string) => [...el.querySelectorAll<T>(q)], sheets = all<HTMLElement>(".sheet"), slots = all<HTMLElement>(".sheet-slot"), marks = all<SVGPathElement>("[data-mark]"), stage = el.querySelector<HTMLElement>(".steps-stage")!, wide = matchMedia(WIDE);
+    const lay: Lay[] = STEPS.map(() => ({ put: 0, row: 0, near: 0, pull: 0 })); let size = { w: 1, h: 1, x: 0, y: 0, W: 1, H: 1 }, to: { x: number; y: number; k: number }[] = [], state = 0, order = [0, 1, 2, 3], chosen: number | null = null, asked = false, busy = false;
+    gsap.set(marks, { drawSVG: "0%" });
+
+    // ---------- everything that moves is written here, once per frame, as one transform per sheet ----------
+    const paint = () => { asked = false; lay.forEach((l, i) => {
+      const r = REST[i], n = sheets[i], away = 1 - l.put, phone = !wide.matches, pile = { x: r.x * size.w + away * (size.W - size.x + size.w * 0.12), y: r.y * size.w + away * size.h * 0.1, a: r.a + away * 7 }, slot = to[i], k = phone ? 0 : l.row;
+      const x = pile.x + (slot.x - pile.x) * k + l.pull, y = pile.y + (slot.y - pile.y) * k - l.near * size.h * 0.03 * slot.k, s = (1 + (slot.k - 1) * k) * (1 + 0.1 * l.near), a = (pile.a * (1 - k) + r.a * 0.5 * k) * (1 - l.near) + (l.pull / size.w) * 6;
+      n.style.transform = `translate3d(${x.toFixed(2)}px,${y.toFixed(2)}px,0) rotate(${a.toFixed(3)}deg) scale(${s.toFixed(4)})`; n.style.visibility = l.put > 0.001 ? "visible" : "hidden";
+    }); }, ask = () => { if (!asked) { asked = true; requestAnimationFrame(paint); } };
+    const stack = () => sheets.forEach((n, i) => { n.style.zIndex = String(1 + order.indexOf(i) + (wide.matches && chosen === i ? 10 : 0)); });
+    const measure = () => {
+      const n = sheets[0], s = stage.getBoundingClientRect(); size = { w: n.offsetWidth, h: n.offsetHeight, x: n.offsetLeft, y: n.offsetTop, W: stage.clientWidth, H: stage.clientHeight };
+      to = slots.map((slot) => { const b = slot.getBoundingClientRect(); return { x: b.left - s.left + b.width / 2 - (size.x + size.w / 2), y: b.top - s.top + b.height / 2 - (size.y + size.h / 2), k: Math.min(b.width / size.w, b.height / size.h) || 1 }; }); stack(); ask();
     };
-    const point = (e: PointerEvent) => { if (e.pointerType === "mouse") aim = { x: (e.clientX / innerWidth) * 2 - 1, y: (e.clientY / innerHeight) * 2 - 1 }; };
-    const inside = (e: FocusEvent) => { if (mq.matches && (e.target as HTMLElement).closest("[data-go]") && s < TOTAL - 0.3) window.scrollTo({ top: el.offsetTop + el.offsetHeight - innerHeight }); }; // keyboard: the button is shown at the end of the scene
-    addEventListener("pointermove", point, { passive: true }); st.addEventListener("focusin", inside); let near = false; const io = new IntersectionObserver(([e]) => { if (e.isIntersecting === near) return; near = e.isIntersecting; first = true; if (near) gsap.ticker.add(frame); else { gsap.ticker.remove(frame); delete root.dataset.night; } }, { rootMargin: "80px" }); io.observe(el); ScrollTrigger.refresh();
-    return () => { io.disconnect(); gsap.ticker.remove(frame); track.kill(); removeEventListener("pointermove", point); st.removeEventListener("focusin", inside); gsap.killTweensOf(words); gsap.set(words, { clearProps: "transform" }); for (const n of [night, text, list, foot, fill, go, ...cards]) n.removeAttribute("style"); cards.forEach((n, i) => n.style.setProperty("--card", DARK[i])); delete root.dataset.night; painter.current = null; requestAnimationFrame(() => ScrollTrigger.refresh()); };
+
+    // ---------- one simple move ----------
+    let held: { x: number; t: number; id: number } | null = null;
+    const move = (l: Lay, v: Partial<Lay>, duration = 0.7, delay = 0, ease = "power3.out", then?: () => void) => { gsap.killTweensOf(l, Object.keys(v).join(",")); gsap.to(l, { ...v, duration, delay, ease, onUpdate: ask, onComplete: then }); }; // the latest order counts, also over one that still waits
+    const draw = (i: number, yes: boolean, delay = 0) => gsap.to(marks[i], { drawSVG: yes ? "100%" : "0%", duration: yes ? 0.45 : 0.15, delay, ease: yes ? "power1.inOut" : "none", overwrite: true });
+    let telling: gsap.core.Tween | null = null; const tell = (n: number, delay: number) => { telling?.kill(); telling = gsap.delayedCall(delay, () => setTold(n)); };
+    const bring = (n: number | null) => { if (chosen === n) return; if (wide.matches) { if (chosen !== null) move(lay[chosen], { near: 0 }, 0.35); if (n !== null) move(lay[n], { near: 1 }, 0.35); } chosen = n; setFront(n); stack(); };
+    const go = (next: number) => {
+      if (next === state) return; const was = state, up = next > was; state = next; let late = 0;
+      for (let i = 0; i < 4; i++) { const n = up ? i : 3 - i, lies = n < next; if (lies === n < was) continue; move(lay[n], { put: lies ? 1 : 0 }, 0.7, late, lies ? "power3.out" : "power2.inOut"); draw(n, lies, lies ? late + 0.6 : 0); late += 0.13; }
+      if ((next === 5) !== (was === 5)) { if (next !== 5) { busy = false; held = null; bring(null); order = [0, 1, 2, 3]; stack(); lay.forEach((l) => move(l, { pull: 0 }, 0.3)); } lay.forEach((l, i) => move(l, { row: next === 5 ? 1 : 0 }, 0.7, late + i * 0.03)); }
+      setRow(next === 5); const top = Math.min(4, next); if (next === 5 && !wide.matches) { chosen = 3; setFront(3); }
+      if (next === 5) tell(wide.matches ? 0 : 4, 0); else tell(top, up ? Math.max(0, late - 0.13) + 0.6 : 0.1);
+    };
+    const track = ScrollTrigger.create({ trigger: el, start: "top bottom", end: "bottom top", onUpdate: () => look(), onRefresh: () => { measure(); look(); } });
+    function look() { const top = el!.getBoundingClientRect().top, vh = innerHeight; go(stateAt(-top / vh, top < vh * 0.42)); }
+
+    // ---------- the last picture: a sheet comes forward; on a phone the pile is swiped ----------
+    const turn = (way: 1 | -1, n = after(chosen ?? 3, way)) => {
+      const old = chosen ?? 3; if (busy || n === old || state !== 5) return; busy = true; order = [...order.filter((i) => i !== n && i !== old), n, old]; stack(); setFront(n); setTold(n + 1); chosen = n;
+      move(lay[old], { pull: -way * size.w * 1.06 }, 0.32, 0, "power2.out", () => { order = [old, ...order.filter((i) => i !== old)]; stack(); move(lay[old], { pull: 0 }, 0.38, 0, "power2.inOut", () => { busy = false; }); });
+    };
+    pick.current = (n, keys) => { if (keys && state !== 5) { jumpTo(scrollY + el.getBoundingClientRect().top + (TURNS[3] + 0.3) * innerHeight); return; } if (state !== 5) return; if (wide.matches) bring(keys ? n : chosen === n ? null : n); else if (n !== chosen) turn(1, n); };
+    let touched = false;
+    const over = (e: PointerEvent) => { if (e.pointerType === "mouse" && wide.matches && state === 5) bring(sheets.indexOf(e.currentTarget as HTMLElement)); }, out = (e: PointerEvent) => { if (e.pointerType === "mouse" && wide.matches) bring(null); };
+    const down = (e: PointerEvent) => { touched = e.pointerType !== "mouse"; if (wide.matches || state !== 5 || busy) return; held = { x: e.clientX, t: e.timeStamp, id: e.pointerId }; (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId); };
+    const drag = (e: PointerEvent) => { if (held?.id !== e.pointerId || chosen === null) return; const l = lay[chosen], dx = e.clientX - held.x; gsap.killTweensOf(l, "pull"); l.pull = dx; const n = after(chosen, dx < 0 ? 1 : -1); if (order[2] !== n) { order = [...order.filter((i) => i !== n && i !== chosen), n, chosen]; stack(); } ask(); };
+    const drop = (e: PointerEvent) => { if (held?.id !== e.pointerId || chosen === null) return; const dx = e.clientX - held.x, fast = Math.abs(dx) / Math.max(1, e.timeStamp - held.t) > 0.45 && Math.abs(dx) > 24; held = null; if (e.type === "pointerup" && (fast || Math.abs(dx) > size.w * 0.24)) turn(dx < 0 ? 1 : -1); else move(lay[chosen], { pull: 0 }, 0.35); };
+    const tap = (e: MouseEvent) => { if (wide.matches && touched) pick.current(sheets.indexOf(e.currentTarget as HTMLElement)); };
+    const on = [["pointerenter", over], ["pointerleave", out], ["pointerdown", down], ["pointermove", drag], ["pointerup", drop], ["pointercancel", drop], ["click", tap]] as [string, EventListener][]; for (const n of sheets) for (const [k, f] of on) n.addEventListener(k, f);
+    const change = () => { bring(null); if (state === 5) { chosen = wide.matches ? null : 3; order = [0, 1, 2, 3]; setFront(chosen); setTold(wide.matches ? 0 : 4); } measure(); }; wide.addEventListener("change", change);
+    const watch = new ResizeObserver(measure); watch.observe(stage); measure(); look();
+    return () => {
+      watch.disconnect(); wide.removeEventListener("change", change); track.kill(); telling?.kill(); gsap.killTweensOf(lay); gsap.killTweensOf(marks); gsap.set(marks, { clearProps: "all" }); pick.current = () => {};
+      for (const n of sheets) { n.removeAttribute("style"); for (const [k, f] of on) n.removeEventListener(k, f); } setTold(0); setRow(false); setFront(null);
+    };
   }, [live]);
 
-  const still = (name: string) => !(live && ready) && (
-    // eslint-disable-next-line @next/next/no-img-element
-    <img src={`/steps/${name}.webp`} alt="" width={560} height={560} loading="lazy" decoding="async" className="h-full w-full object-contain" />
-  );
   return (
-    <section ref={box} data-guide="idea" id="steps" data-live={live ? "" : undefined} className="steps relative isolate" aria-labelledby="steps-title">
-      <div ref={stage} className="steps-stage">
-        <div aria-hidden className="steps-night dots" />
-        <div className="steps-light dots relative flex min-h-[100svh] flex-col items-center justify-center px-6 text-center">
-          {STEPS.map((s) => <div key={s.tile} aria-hidden data-slot={s.tile} className={`tile tile-${s.tile}`}>{still(s.tile)}</div>)}
-          <div data-intro className="relative z-[2]">
-            <h2 id="steps-title" className="text-[clamp(2.1rem,7vw,7.4rem)] text-[#111111]"><span className="sr-only">{TITLE.join(" ")}</span>{TITLE.map((l) => <span key={l} aria-hidden className="block">{l.split(" ").map((w, i) => <span key={w} className="-mb-[.18em] inline-block overflow-hidden px-[.06em] pb-[.18em] align-top"><span data-rise className="inline-block">{w}{i === 0 ? "\u00A0" : ""}</span></span>)}</span>)}</h2>
-            <p className="mt-6 text-lg text-[#55534E] md:mt-8 md:text-xl">Scroll to watch it come to life.</p>
-          </div>
+    <section ref={box} id="steps" data-guide="idea" data-live={live ? "" : undefined} data-row={row} aria-labelledby="steps-title" className="steps">
+      <div className="steps-stage">
+        <div className="steps-head">
+          <h2 id="steps-title">How an idea becomes a website.</h2>
+          <div aria-hidden className="steps-now">{STEPS.map((s, i) => <div key={s.id} data-on={told === i + 1}><b>{s.title}</b><span>{s.line}</span></div>)}</div>
         </div>
-        <div className="steps-dark dots relative">
-          <ol className="steps-cards">
-            {STEPS.map((s, i) => (
-              <li key={s.id} className="step-card" data-on={!live} style={{ "--card": DARK[i] } as React.CSSProperties}>
-                <div aria-hidden data-slot={s.id} className="step-scene">{still(s.id)}</div>
-                <div className="step-text"><h3>{s.title}</h3><p>{s.line}</p></div>
-              </li>
-            ))}
-          </ol>
-          <div className="steps-walk">
-            <div aria-hidden className="steps-line"><i />{STEPS.map((s) => <b key={s.id} data-on={!live} />)}</div>
-            <div aria-hidden data-guide-spot className="steps-guide">
-              {c && !(live && ready) && (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={c.still} alt="" loading="lazy" decoding="async" className="h-full w-auto" />
-              )}
-            </div>
-            <div data-go className="steps-go"><Button href="/contact" className="min-h-12">Start with your idea</Button></div>
-          </div>
-        </div>
-        {live && seen && <div aria-hidden className={`pointer-events-none absolute inset-0 z-[1] transition-opacity duration-300 ${ready ? "" : "opacity-0"}`}><Guard onFail={() => setFailed(true)}><StepsCanvas stage={stage} dark={DARK} low={env!.low} who={who?.id ?? null} onReady={onReady} /></Guard></div>}
+        <ol className="sheets">
+          {STEPS.map((s, i) => (
+            <li key={s.id}>
+              <div className="sheet"><Sheet n={i} picture={pictures[i]} /></div><div className="sheet-slot" />
+              <div className="sheet-cap"><h3>{live ? <button type="button" aria-pressed={front === i} onClick={() => pick.current(i)} onFocus={(e) => { if (e.currentTarget.matches(":focus-visible")) pick.current(i, true); }}>{s.title}</button> : s.title}</h3><p>{s.line}</p></div>
+            </li>
+          ))}
+        </ol>
+        <p className="steps-kind">Concept design</p>
       </div>
     </section>
   );

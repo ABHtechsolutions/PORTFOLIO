@@ -1,6 +1,7 @@
 import { Hero } from "@/components/hero/Hero";
 import { AboutTeam } from "@/components/about/AboutTeam";
 import { Steps } from "@/components/steps/Steps";
+import { stepPictures } from "@/components/steps/pictures";
 import { Desk } from "@/components/work/Desk";
 import { Tear } from "./Tear";
 import { HandSteps } from "@/components/hand/HandSteps";
@@ -17,8 +18,8 @@ export function HomeContent({ audience }: { audience?: AudienceId }) {
       <Tear paper="var(--hero-paper)" />
       <AboutTeam />
       <Tear paper="var(--accent)" kind={1} />
-      <Steps />
-      <Tear paper="#111014" kind={2} />
+      <Steps pictures={stepPictures()} />
+      <Tear paper="var(--paper)" kind={2} />
       <ServicesGrid />
       <Tear paper="#D5CDBF" />
       <WhySite initial={audience} />
