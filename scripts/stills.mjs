@@ -17,7 +17,7 @@ async function shoot(kind, id) {
   await page.addInitScript((id) => { localStorage.setItem("abh-audience", id); localStorage.setItem("abh-story-seen", "1"); sessionStorage.setItem("abh-hero-seen", "1"); const mark = () => document.documentElement && (document.documentElement.dataset.shoot = ""); mark(); new MutationObserver(mark).observe(document, { childList: true }); }, id);
   await page.goto(`${base}${kind === "hero" ? `/for/${id}` : "/contact"}`);
   const box = kind === "hero" ? ".hero-man" : ".foot-art";
-  if (kind === "hero") await page.addStyleTag({ content: ".hero-man{width:1060px!important;height:900px!important;margin:0!important;right:0!important}" });
+  if (kind === "hero") await page.addStyleTag({ content: ".hero-man{width:924px!important;height:900px!important;margin:0!important;right:0!important}" });
   await page.locator(box).scrollIntoViewIfNeeded(); await page.waitForSelector(kind === "hero" ? ".hero-man [data-drawn=true]" : ".foot-art[data-drawn=true]", { timeout: 40000 });
   await page.waitForTimeout(1200); // reflections and textures
   const url = await page.evaluate((box) => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => done(document.querySelector(`${box} canvas`).toDataURL("image/png"))))), box);

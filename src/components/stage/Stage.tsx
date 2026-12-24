@@ -10,7 +10,7 @@ import { AUDIENCES } from "@/data/audiences";
 import { chooseAudience, setGate } from "@/lib/audience";
 import { useGfx } from "@/lib/gfx";
 import { prepare } from "@/components/people/sculptor";
-import { arriveQuickly, heroFine, linkStage, useStage } from "@/lib/stage";
+import { arriveQuickly, heroFine, landing, linkStage, useStage } from "@/lib/stage";
 import { PeopleList } from "./PeopleList";
 import { ASK } from "@/data/chat";
 import { COS, fieldOf, FOUR, GAP, lineUp, PITCH, Roam, SIN, TALL } from "./roam";
@@ -104,7 +104,9 @@ export function Stage({ sheet, told, onTold, onStep, onFail, onSkip, onGone }: P
     const sx = shot.sx + (w.x - shot.x) * shot.u, sy = shot.sy + (w.z - shot.z) * SIN * shot.u; Object.assign(shot, { sx, sy, x: w.x, z: w.z, rest: 1 }); gsap.killTweensOf(w.pose); sim.choose(i); prepare(id, heroFine(env.low)); go("going"); if (path !== "/") router.push("/");
     linkStage({ guest: "flying" }); chooseAudience(id, false); window.scrollTo(0, 0); // the page behind takes this person's colour, and the hero prepares them
     const p = w.pose, far = Math.hypot(innerWidth, innerHeight), a = { r: 0 }; f.style.background = AUDIENCES[i].accent; const disc = () => { f.style.clipPath = `circle(${a.r.toFixed(1)}px at ${sx.toFixed(1)}px ${sy.toFixed(1)}px)`; };
-    disc(); f.style.zIndex = "3"; const clearing = () => { arriveQuickly(); chooseAudience(id); setGate(false); linkStage({ guest: "" }); window.scrollTo(0, 0); go("gone"); tl.current = gsap.fromTo(f, { clipPath: "inset(0% 0% 0% 0%)" }, { clipPath: "inset(0% 0% 100% 0%)", duration: 0.6, ease: "power3.inOut", onComplete: () => leaving.current() }); };
+    disc(); f.style.zIndex = "3"; const clearing = () => { const to = landing(); gsap.set(canvas.current, { autoAlpha: 0 }); arriveQuickly(); chooseAudience(id); setGate(false); linkStage({ guest: "" }); window.scrollTo(0, 0); go("gone"); const done = () => leaving.current();
+      if (to) { const r = Math.hypot(Math.max(to.x, innerWidth - to.x), Math.max(to.y, innerHeight - to.y)), s = { r }, clip = () => { f.style.clipPath = `circle(${s.r.toFixed(1)}px at ${to.x.toFixed(1)}px ${to.y.toFixed(1)}px)`; }; clip(); tl.current = gsap.timeline({ onComplete: done }).to(s, { r: 11, duration: 0.7, ease: "power3.inOut", onUpdate: clip }).to(s, { r: 0, duration: 0.16, ease: "power2.in", onUpdate: clip }); return; } // the colour goes into the tip of the marker
+      tl.current = gsap.fromTo(f, { clipPath: "inset(0% 0% 0% 0%)" }, { clipPath: "inset(0% 0% 100% 0%)", duration: 0.6, ease: "power3.inOut", onComplete: done }); };
     clear.current = null; late.current = setTimeout(() => clear.current?.(), 3500); // a very slow computer: the hero shows its words first
     tl.current = gsap.timeline()
       .to([ui.current, words.current], { autoAlpha: 0, duration: 0.22, ease: "sine.out" }, 0).to(shot, { rest: 0, duration: 0.3, ease: "sine.inOut" }, 0)

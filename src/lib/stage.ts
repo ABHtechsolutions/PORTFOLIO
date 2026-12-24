@@ -7,7 +7,7 @@ import { setGate } from "./audience";
  * the screen, so the hero prepares that person behind it. "landed": the hero is ready, and the colour may clear.
  */
 type Guest = "" | "flying" | "landed";
-type Link = { guest: Guest };
+type Link = { guest: Guest; /** the tip of the marker on the screen, where the colour goes */ at?: { x: number; y: number } };
 const NONE: Link = { guest: "" }, EVENT = "abh:stage";
 let link = NONE, quick = false;
 
@@ -16,6 +16,8 @@ export const heroFine = (low: boolean) => (low ? 0.5 : 0.74);
 
 export const linkStage = (v: Link) => { if (v.guest === link.guest) return; link = v; window.dispatchEvent(new Event(EVENT)); };
 export const useStage = () => useSyncExternalStore((cb) => { window.addEventListener(EVENT, cb); return () => window.removeEventListener(EVENT, cb); }, () => link, () => NONE);
+/** Where the colour of the opening screen shrinks to. */
+export const landing = () => link.at;
 /** The hero plays its opening for a character that was just chosen, however often. */
 export const arriveQuickly = () => { quick = true; };
 export const isQuick = () => { const q = quick; quick = false; return q; };

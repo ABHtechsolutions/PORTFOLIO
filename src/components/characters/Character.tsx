@@ -27,7 +27,7 @@ export function Character({ config: c, pose, q, look, still, offset = 0, roam = 
   const root = useRef<THREE.Group>(null), prop = useRef<THREE.Group>(null), mind = useRef<Mind>({ walk: 0, smile: 0.25, talk: 0, lookX: 0, lookY: 0 }), first = useRef(true);
   useDispose(who.person);
   useFrame((st, raw) => {
-    const g = root.current, p = prop.current; if (!g || !p || g.parent?.visible === false) return; const { person: { bone: b }, gait, tall, rest: R } = who, dt = still ? 0 : Math.min(raw, 0.05), n = mind.current, t = st.clock.elapsedTime + offset * 3;
+    const g = root.current, p = prop.current; if (!g || !p || g.parent?.visible === false) return; const { person: { bone: b }, gait, tall, rest: R } = who, dt = still ? 0 : Math.max(0, Math.min(raw, 0.05)), n = mind.current, t = st.clock.elapsedTime + offset * 3;
     n.walk = pose.walk; n.smile = clamp(0.28 + pose.smile * 0.6); 
     // the hands are free when no gesture is asking for them
     const at = R, used = Math.abs(pose.armRx - at.armRx) + Math.abs(pose.armRz - at.armRz) + Math.abs(pose.elbRx - at.elbRx) + Math.abs(pose.headX), taken = still || pose.walk > 0.12 || pose.talk > 0.05 || used > 0.06 || pose.bow > 0.02 || pose.jump > 0.01 || !!busy?.(), F = who.life.update(dt, taken, still || pose.walk > 0.5 || pose.talk > 0.05); n.face = F;
