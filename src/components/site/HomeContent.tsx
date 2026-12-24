@@ -1,4 +1,4 @@
-import { Hero } from "./Hero";
+import { Hero } from "@/components/hero/Hero";
 import { AboutTeam } from "@/components/about/AboutTeam";
 import { Steps } from "@/components/steps/Steps";
 import { Desk } from "@/components/work/Desk";

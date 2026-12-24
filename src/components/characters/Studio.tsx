@@ -12,12 +12,13 @@ export { sharp };
 export const GL = sharedGL();
 
 /** Soft studio: large key light, bright floor bounce and panels for reflections. Everything is generated in code. */
-export function Studio({ low, span = 2.6, front = false }: { low: boolean; span?: number; /** Soft and even from the front, for the portrait in the hero. */ front?: boolean }) {
+export function Studio({ low, span = 2.6, front = false, rim = false }: { low: boolean; span?: number; /** A thin edge of light from behind, on both sides. */ rim?: boolean; /** Soft and even from the front, for the portrait in the hero. */ front?: boolean }) {
   return (
     <>
       <hemisphereLight args={["#FFFFFF", front ? "#FFF1E6" : "#F3D9C4", front ? 2 : 1.5]} />
       <directionalLight position={front ? [0.5, 2.6, 8] : [2.4, 5, 5.5]} intensity={front ? 1.3 : 1.75} color="#FFF6EA" castShadow={!low} shadow-mapSize={[1024, 1024]} shadow-radius={7} shadow-bias={-0.0004} shadow-normalBias={0.03}
         shadow-camera-left={-span} shadow-camera-right={span} shadow-camera-top={span} shadow-camera-bottom={-span} shadow-camera-far={20} />
+      {rim && <><directionalLight position={[-5, 3.2, -4]} intensity={2.6} color="#FFFFFF" /><directionalLight position={[5, 3.6, -4]} intensity={2.2} color="#FFF4E4" /></>}
       <Environment resolution={low ? 64 : 128} frames={1} environmentIntensity={0.55}>
         <color attach="background" args={["#D9D2C8"]} />
         <Lightformer form="rect" intensity={3} position={[3, 4, 3]} scale={[4, 4, 1]} target={[0, 1, 0]} />
