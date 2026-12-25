@@ -14,6 +14,8 @@ export async function proxy(request: NextRequest) {
   // (Without this, every page waited on the Supabase call, which was the main cause of slow loads.)
   if (PUBLIC_PATHS.test(pathname)) return NextResponse.next();
   if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY) {
+    // The public website runs without the private library: visitors get the normal "not found" page, not the notes for developers.
+    if (process.env.NODE_ENV === "production") return NextResponse.rewrite(new URL("/not-here", request.url));
     return pathname === "/setup" ? NextResponse.next() : NextResponse.redirect(new URL("/setup", request.url));
   }
   if (pathname === "/login") return NextResponse.redirect(new URL("/", request.url));
