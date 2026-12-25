@@ -23,7 +23,7 @@ export function WorkGallery() {
   const n = PROJECTS.filter((p) => filter === "All" || p.category === filter).length;
   return (
     <section data-guide="work" className="px-5 pb-[84px] md:px-10 md:pb-[110px]">
-      <div className="mx-auto max-w-[1180px]">
+      <div className="mx-auto col max-w-[1180px]">
         <div role="group" aria-label="Filter concepts" className="mb-10 flex flex-wrap gap-2.5">
           {FILTERS.map((f) => <button key={f} type="button" aria-pressed={f === filter} onClick={() => pick(f)} className={`min-h-11 rounded-full border px-5 text-[15px] font-medium transition-colors ${f === filter ? "border-[#111111] bg-[#111111] text-white" : "border-[#CFC8BC] hover:border-[#111111]"}`}>{f}</button>)}
         </div>

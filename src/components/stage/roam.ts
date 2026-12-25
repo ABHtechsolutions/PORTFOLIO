@@ -14,11 +14,11 @@ import { INTROS, REPLIES } from "@/data/chat";
 export type Field = { w: number; h: number; u: number; x: number; z0: number; z1: number; talk: number; body: number; bz: number; names: number[]; /** The room each person asks for sideways: the body, or a part of a long name. */ wide: number[]; talks: number; label: number; tall: number; home: number; rows: number; /** How many people are on the ground at the same time. */ show: number };
 export const PITCH = 0.36, SIN = Math.sin(PITCH), COS = Math.cos(PITCH), TALL = 2.36, TOP = 62;
 /** How much of the ground everybody may cover; with more, nobody finds a way through. `DEEP`: how much of a person's height must stay free in front of them. `NAME`: how much of a long name counts as width; the rest may pass behind somebody for a moment. */
-const FILL = 0.24, SLIM = 0.3, FLAT = 0.27, DEEP = 0.4, NAME = 0.6;
+const FILL = 0.24, SLIM = 0.3, FLAT = 0.27, /* phones held sideways: only four people, so they may be larger */ LOW = 0.42, DEEP = 0.4, NAME = 0.6;
 /** Turns the size of the window into world units. `u` is pixels per unit, and the ground runs from z0 (far) to z1 (near), above the sentence at the bottom. */
 export function fieldOf(w: number, h: number): Field {
   const flat = h < 560, slim = w < 640, n = AUDIENCES.length, show = slim || flat ? 4 : w < 1100 ? 8 : 10, label = slim || flat ? 22 : 28, mid = h / 2, low = h - (flat ? 84 : slim ? 136 : 160) - label, names = AUDIENCES.map((a) => Math.round(a.label.length * (slim || flat ? 5.7 : 7.3) + (slim || flat ? 12 : 22))), mean = names.reduce((a, b) => a + b, 0) / n, room = (u: number) => names.map((v) => Math.max(0.94 * u, v * NAME)), sum = (a: number[]) => a.reduce((p, q) => p + q, 0);
-  let u = Math.min((h * (slim ? 0.21 : 0.25)) / (TALL * COS), w / 3.5); while (u > 20 && (((sum(room(u)) * show) / n) * (TALL * COS * u * DEEP + label)) / (w * (low + label - TOP)) > (slim ? SLIM : flat ? FLAT : FILL)) u -= 0.5;
+  let u = Math.min((h * (slim ? 0.21 : h < 460 ? 0.33 : 0.25)) / (TALL * COS), w / 3.5); while (u > 20 && (((sum(room(u)) * show) / n) * (TALL * COS * u * DEEP + label)) / (w * (low + label - TOP)) > (slim ? SLIM : flat ? (h < 460 ? LOW : FLAT) : FILL)) u -= 0.5;
   const tall = TALL * COS * u, z0 = (Math.min(TOP + tall, low - 10) - mid) / (SIN * u), z1 = (low - mid) / (SIN * u), bz = (tall * DEEP + label) / (SIN * u), x = w / 2 / u - (mean / 2 + 8) / u;
   return { w, h, u, x, z0, z1, show, talk: Math.min(z1, z0 + 64 / (SIN * u)), body: 0.94 * u, bz, names, wide: room(u), talks: slim || flat ? 1 : 2, label, tall, home: (z0 + z1) / 2, rows: Math.max(2, Math.min(Math.ceil(show / 2.2), Math.floor((z1 - z0) / (bz * 1.03)) + 1)) };
 }

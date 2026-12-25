@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { apart, FOUR, fieldOf, GAP, Roam, SIN, TOP, type Walker } from "./roam";
 
 const seeded = (s: number) => () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
-const SIZES = [[360, 640], [360, 740], [844, 390], [390, 844], [768, 1024], [1366, 650], [1440, 900], [1920, 1080]] as const, N = 19, near = (a: number) => Math.abs(Math.atan2(Math.sin(a), Math.cos(a)));
+const SIZES = [[360, 640], [360, 740], [844, 390], [667, 375], [932, 430], [390, 844], [768, 1024], [1366, 650], [1440, 900], [1920, 1080]] as const, N = 19, near = (a: number) => Math.abs(Math.atan2(Math.sin(a), Math.cos(a)));
 describe.each(SIZES)("people on a %i x %i screen, for two minutes", (w, h) => {
   const f = fieldOf(w, h), r = new Roam(f, seeded(w + h + Number(process.env.SEED ?? 0))); r.walkers.forEach((o) => { o.ready = true; }); r.line(FOUR, GAP);
   const px = Array(N).fill(0), here = Array(N).fill(0), still = Array(N).fill(0), longest = Array(N).fill(0), zones = Array(9).fill(0), partners = Array.from({ length: N }, () => [] as number[]), count: number[] = [], back = Array(N).fill(0), known = new Set<object>(), asks = new Set<object>(), y = (z: number) => h / 2 + z * SIN * f.u, faces: number[] = [];

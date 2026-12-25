@@ -26,7 +26,7 @@ export default async function CaseStudy({ params }: PageProps<"/work/[slug]">) {
       <PageHero eyebrow={p.title} title={p.line} crumbs={[{ href: "/work", label: "Work" }]}>
         {p.kind === "concept" && <span className="rounded-full border border-[var(--rule)] px-4 py-1.5 h-tag">Concept design</span>}
       </PageHero>
-      <section className="px-5 pb-[72px] md:px-10 md:pb-[104px]"><div data-flip-target className="mx-auto max-w-[1180px] overflow-hidden rounded-2xl"><ConceptPreview kind={p.preview} /></div></section>
+      <section className="px-5 pb-[72px] md:px-10 md:pb-[104px]"><div data-flip-target className="mx-auto col max-w-[1180px] overflow-hidden rounded-2xl"><ConceptPreview kind={p.preview} /></div></section>
       <Section><div className="space-y-14">
         {block("The need", p.need)}
         {block("The concept", p.concept)}

@@ -63,3 +63,8 @@ After (production, on power, before the tightrope menu): 1440 x 900: page readab
 - `public/process/1.webp` to `4.webp`: the restaurant page as idea, pencil sketch, design and finished site
 - `public/hand/hand-1` to `hand-7`: seven photos of the hand
 - Email address, postal address, founding story, team names and roles
+
+## Every screen size
+
+- Checked from 320 px phones to 2560 px monitors, upright and sideways: no sideways scrolling, no cut text, touch areas of at least 44 px.
+- Phones held sideways have their own layout (hero, menu, sheets, footer, opening screen); large monitors get larger text and columns; tablets lost the empty gap above the work desk.
